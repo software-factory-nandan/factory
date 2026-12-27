@@ -1,16 +1,14 @@
 # Starts the workers. No AI here: router/decide.js holds the rules, router/route.js talks to GitHub.
 name: Route
 on:
-  issues: { types: [labeled] }
-  schedule: [{ cron: "*/15 * * * *" }] # reviews and CI results happen in the targets, which cannot notify this repository
+  schedule: [{ cron: "*/15 * * * *" }] # everything happens in the targets, which cannot notify this repository
   workflow_dispatch:
     inputs:
       dry_run: { description: "Only print what would happen", type: boolean, default: false }
-permissions: { contents: read, issues: write, actions: write }
+permissions: { contents: read, actions: write }
 concurrency: { group: route }
 jobs:
   route:
-    if: github.event_name != 'issues' || github.event.label.name == 'ready-to-build'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -24,6 +22,7 @@ jobs:
           private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           permission-contents: read
+          permission-issues: write
           permission-pull-requests: read
           permission-checks: read
       - run: node router/route.js

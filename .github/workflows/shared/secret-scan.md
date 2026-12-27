@@ -3,7 +3,7 @@
 # secrets from being published. It does not look for prompt injection or malicious code, so a person reads every change
 # before it is merged. It must stay inside the publishing job: that job runs even when a job it needs has failed.
 safe-outputs:
-  allowed-github-references: [repo, software-factory-nandan/factory] # others are shown as code, so GitHub does not link them
+  allowed-github-references: [repo] # others are shown as code, so GitHub does not link them
   runs-on: ubuntu-latest # the small default machine has no Docker
   threat-detection:
     engine: false

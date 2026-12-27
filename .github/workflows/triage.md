@@ -1,10 +1,20 @@
 ---
 description: Triages a new work item - labels, missing details, duplicates and a short report.
 
+run-name: "triage ${{ inputs.target_repo }} #${{ inputs.number }} ${{ inputs.key }}"
+
 on:
-  issues:
-    types: [opened, reopened]
-  reaction: eyes
+  workflow_dispatch:
+    inputs:
+      target_repo: { description: "Target repository (owner/name)", required: true, type: string }
+      target_name: { description: "The target's name without its owner", required: true, type: string }
+      number: { description: "Issue number in the target repository", required: true, type: string }
+      stage: { description: "live, or staged to publish nothing", required: false, default: staged, type: string }
+      key: { description: "What started this run (set by the router)", required: false, type: string }
+
+concurrency:
+  group: triage-${{ github.event.inputs.target_repo }}-${{ github.event.inputs.number }}
+  job-discriminator: ${{ github.run_id }}
 
 permissions:
   contents: read
@@ -12,11 +22,13 @@ permissions:
 
 safe-outputs:
   add-labels:
+    target-repo: ${{ github.event.inputs.target_repo }}
+    target: ${{ github.event.inputs.number }}
     allowed: [bug, feature, question, needs-info, priority/p0, priority/p1, priority/p2, duplicate, invalid, spam]
     max: 4
   add-comment:
-    max: 1
-  set-issue-type:
+    target-repo: ${{ github.event.inputs.target_repo }}
+    target: ${{ github.event.inputs.number }}
     max: 1
 
 timeout-minutes: 10
@@ -27,26 +39,23 @@ engine:
 imports:
   - shared/bob.md
   - shared/secret-scan.md
-
-network:
-  allowed: [defaults, node, bob.ibm.com, "*.bob.ibm.com"]
+  - shared/target.md
 ---
 
 # Issue Triage Assistant
 
-Analyze issue #${{ github.event.issue.number }} and help maintainers understand
+Analyze issue #${{ github.event.inputs.number }} of `${{ github.event.inputs.target_repo }}` and help maintainers understand
 and route it quickly. Base every conclusion on the issue, its discussion, and
 repository context. Do not invent missing details.
 
 ## 1. Gather context
 
 1. Read the issue and its comments.
-2. Inspect the repository's available labels and issue types.
+2. Inspect the repository's available labels.
 3. Search open and recent closed issues for the same symptoms, request, error
    messages, affected component, or expected behavior.
-4. The issue asks for work in another repository, named under "Target repository".
-   Read that repository's code and documentation there when it clarifies expected
-   behavior. If it is not listed in this repository's `targets.json`, say so.
+4. Read the code and documentation in `target/` when it clarifies expected
+   behavior. Do not run the setup or the tests: triage only reads.
 
 ## 2. Assess completeness
 
@@ -67,14 +76,6 @@ If the issue is clearly spam, gibberish, or a test submission, apply `spam` or
 remaining triage.
 
 ## 3. Classify and prioritize
-
-### Issue type
-
-If no issue type is set, choose the single best supported type, such as Bug,
-Feature, or Task. Leave it unset when the content does not support a confident
-choice.
-
-### Labels
 
 Choose only labels that already exist and are directly supported by the issue.
 Apply at most one type label and one priority label, plus `needs-info` or

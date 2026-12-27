@@ -30,4 +30,4 @@ the target's own `AGENTS.md` and contributing guide where it has them, and the e
 give that command a long timeout.
 
 Never mention an issue, pull request or person of any other repository, in a commit message or anywhere else, not even
-as a link: GitHub would show it there. `${{ github.repository }}` and the target are the only exceptions.
+as a link: GitHub would show it there. The target itself is the only exception; write its issues as `#12`.

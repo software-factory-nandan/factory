@@ -10,28 +10,23 @@ export const HANDED_OVER = 'needs-person';
 const WRITERS = ['admin', 'maintain', 'write'];
 const ACTIVE = ['queued', 'in_progress', 'waiting', 'requested', 'pending'];
 
-/** The target an issue names, from the issue form's "Target repository" field. */
-export function targetOf(body) {
-  return /^### Target repository\s+([\w.-]+\/[\w.-]+)\s*$/m.exec(body ?? '')?.[1] ?? null;
-}
-
-/** The work item a factory pull request closes. */
-export function itemOf(body, factory) {
-  const escaped = factory.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = new RegExp(`\\bCloses ${escaped}#(\\d+)\\b`, 'i').exec(body ?? '');
+/** The work item a factory pull request closes: an issue in the same repository. */
+export function itemOf(body) {
+  const match = /\bCloses #(\d+)\b/i.exec(body ?? '');
   return match ? Number(match[1]) : null;
 }
 
 /** Run names look like "respond owner/repo #12 review-345"; see `run-name` in each worker. */
 export function parseRun({ title, status }) {
-  const match = /^(build|review|respond) (\S+) #(\d+) (\S+)$/.exec(title ?? '');
+  const match = /^(triage|build|review|respond) (\S+) #(\d+) (\S+)$/.exec(title ?? '');
   return match && { worker: match[1], repo: match[2], number: Number(match[3]), key: match[4], active: ACTIVE.includes(status) };
 }
 
 /**
  * state = {
- *   factory, targets,
- *   issues: [{ number, body, labels, approval: { id, permission } | null }],   approval: the newest ready-to-build label
+ *   targets,
+ *   issues: [{ repo, number, labels, author, approval: { id, permission } | null }],
+ *             author: the permission of who opened it; approval: the newest ready-to-build label
  *   pulls:  [{ repo, private, number, body, draft, sha, labels, ci: 'pending' | 'passed' | 'failed',
  *              reviews: [{ id, state, login, permission, own }] }],             each reviewer's newest decision, people
  *                                                                               first; own: by the factory's reviewer
@@ -50,7 +45,7 @@ export function decide(state) {
 
   for (const pull of state.pulls) {
     if (!targets.has(pull.repo) || isPrivate.has(pull.repo)) continue;
-    const on = runs.filter((run) => run.repo === pull.repo && run.number === pull.number && run.worker !== 'build');
+    const on = runs.filter((run) => run.repo === pull.repo && run.number === pull.number && ['review', 'respond'].includes(run.worker));
     if (on.some((run) => run.active)) continue; // one thing at a time on a pull request
 
     const review = pull.reviews.find(
@@ -68,8 +63,8 @@ export function decide(state) {
       if (on.filter((run) => run.worker === 'respond').length < MAX_REPAIRS) {
         start('respond', pull.repo, pull.number, repair.key, { reason: repair.reason, ...(repair.reviewer && { reviewer: repair.reviewer }) });
       } else {
-        const item = itemOf(pull.body, state.factory);
-        const labels = state.issues.find((issue) => issue.number === item)?.labels ?? [];
+        const item = itemOf(pull.body);
+        const labels = state.issues.find((issue) => issue.repo === pull.repo && issue.number === item)?.labels ?? [];
         if (item && !labels.includes(HANDED_OVER)) {
           actions.push({ do: 'hand-over', item, repo: pull.repo, number: pull.number, reason: repair.reason });
         }
@@ -81,20 +76,22 @@ export function decide(state) {
 
   let building = runs.filter((run) => run.worker === 'build' && run.active).length;
   for (const issue of [...state.issues].sort((a, b) => a.number - b.number)) {
-    if (!issue.labels.includes(READY) || !issue.approval) continue;
-    const refuse = (reason) => actions.push({ do: 'refuse', item: issue.number, reason });
-    const repo = targetOf(issue.body);
-    const mine = runs.filter((run) => run.worker === 'build' && run.number === issue.number);
+    const { repo } = issue;
+    if (!targets.has(repo) || isPrivate.has(repo)) continue;
+    if (!issue.labels.includes(READY) || !issue.approval) {
+      // Anyone can open an issue on a public repository, and every run costs Bobcoins.
+      if (WRITERS.includes(issue.author) && !seen('triage', repo, issue.number, 'opened')) start('triage', repo, issue.number, 'opened');
+      continue;
+    }
+    const refuse = (reason) => actions.push({ do: 'refuse', repo, item: issue.number, reason });
+    const mine = runs.filter((run) => run.worker === 'build' && run.repo === repo && run.number === issue.number);
     const key = `label-${issue.approval.id}`;
 
     if (mine.some((run) => run.key === key || run.active)) continue;
     if (!WRITERS.includes(issue.approval.permission)) refuse('the person who added the label does not have write access');
-    else if (!repo) refuse('the issue does not name a target repository');
-    else if (!targets.has(repo)) refuse(`\`${repo}\` is not in targets.json`);
-    else if (isPrivate.has(repo)) refuse(`\`${repo}\` is private, and this factory's logs are public`);
     else {
-      const open = state.pulls.find((pull) => itemOf(pull.body, state.factory) === issue.number);
-      if (open) refuse(`it already has an open pull request: ${open.repo}#${open.number}`);
+      const open = state.pulls.find((pull) => pull.repo === repo && itemOf(pull.body) === issue.number);
+      if (open) refuse(`it already has an open pull request: #${open.number}`);
       else if (building < MAX_BUILDS) {
         start('build', repo, issue.number, key);
         building++;

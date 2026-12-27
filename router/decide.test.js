@@ -1,26 +1,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { decide, itemOf, parseRun, targetOf } from './decide.js';
+import { decide, itemOf, parseRun } from './decide.js';
 
-const factory = 'me/factory';
-const body = (repo) => `### Target repository\n\n${repo}\n\n### Request\n\nFix it`;
 const issue = (number, extra = {}) => ({
-  number, body: body('me/app'), labels: ['ready-to-build'], approval: { id: number * 10, permission: 'write' }, ...extra,
+  repo: 'me/app', number, labels: ['ready-to-build'], author: 'write', approval: { id: number * 10, permission: 'write' }, ...extra,
 });
 const pull = (extra = {}) => ({
-  repo: 'me/app', number: 5, body: 'Closes me/factory#1', draft: false, sha: 'abc', labels: ['factory'], ci: 'passed', reviews: [], ...extra,
+  repo: 'me/app', number: 5, body: 'Closes #1', draft: false, sha: 'abc', labels: ['factory'], ci: 'passed', reviews: [], ...extra,
 });
 const review = (extra = {}) => ({ id: 7, state: 'CHANGES_REQUESTED', login: 'ann', permission: 'write', own: false, ...extra });
 const run = (title, status = 'completed') => ({ title, status });
-const go = (state) => decide({ factory, targets: [{ repo: 'me/app' }], issues: [], pulls: [], runs: [], privateRepos: [], ...state });
+const go = (state) => decide({ targets: [{ repo: 'me/app' }], issues: [], pulls: [], runs: [], privateRepos: [], ...state });
 const reviewed = run('review me/app #5 ready');
 
-test('reads the target, the work item and the run name', () => {
-  assert.equal(targetOf(body('me/app')), 'me/app');
-  assert.equal(targetOf('Target repository me/app'), null);
-  assert.equal(targetOf(null), null);
-  assert.equal(itemOf('Done.\n\nCloses me/factory#12', factory), 12);
-  assert.equal(itemOf('Closes other/factory#12', factory), null);
+test('reads the work item and the run name', () => {
+  assert.equal(itemOf('Done.\n\nCloses #12'), 12);
+  assert.equal(itemOf('Closes other/app#12'), null);
+  assert.equal(itemOf(null), null);
   assert.deepEqual(parseRun(run('build me/app #3 label-30', 'queued')), { worker: 'build', repo: 'me/app', number: 3, key: 'label-30', active: true });
   assert.equal(parseRun(run('CI')), null);
 });
@@ -36,13 +32,24 @@ test('builds again when the label is added again, but not while a build runs', (
   assert.deepEqual(go({ issues: [again], runs: [run('build me/app #1 label-10', 'in_progress')] }), []);
 });
 
-test('ignores an item without the label', () => assert.deepEqual(go({ issues: [issue(1, { labels: [], approval: null })] }), []));
+test('triages a new issue by someone with write access once, and builds nothing yet', () => {
+  const opened = issue(1, { labels: [], approval: null });
+  assert.deepEqual(go({ issues: [opened] }), [{ do: 'start', worker: 'triage', repo: 'me/app', number: 1, key: 'opened' }]);
+  assert.deepEqual(go({ issues: [opened], runs: [run('triage me/app #1 opened')] }), []);
+  for (const author of ['read', 'triage', 'none']) assert.deepEqual(go({ issues: [{ ...opened, author }] }), []);
+});
+
+test('keeps the targets apart', () => {
+  const targets = [{ repo: 'me/app' }, { repo: 'me/lib' }];
+  const issues = [issue(1), issue(1, { repo: 'me/lib' })];
+  assert.deepEqual(go({ targets, issues, runs: [run('build me/app #1 label-10')] }).map((a) => a.repo), ['me/lib']);
+  assert.deepEqual(go({ targets, issues: [issues[1]], pulls: [pull({ draft: true })] }).map((a) => a.do), ['start']);
+});
 
 test('refuses what it must not build', () => {
   const reason = (state) => { const [a, ...rest] = go(state); assert.equal(a.do, 'refuse'); assert.equal(rest.length, 0); return a.reason; };
-  assert.match(reason({ issues: [issue(1, { body: body('evil/app') })] }), /not in targets/);
-  assert.match(reason({ issues: [issue(1, { body: 'hi' })] }), /does not name/);
-  assert.match(reason({ issues: [issue(1)], privateRepos: ['me/app'] }), /private/);
+  assert.deepEqual(go({ issues: [issue(1, { repo: 'evil/app' })] }), []);
+  assert.deepEqual(go({ issues: [issue(1)], privateRepos: ['me/app'] }), []);
   assert.match(reason({ issues: [issue(1, { approval: { id: 1, permission: 'triage' } })] }), /write access/);
   assert.match(reason({ issues: [issue(1)], pulls: [pull({ draft: true })] }), /already has an open pull request/);
 });
@@ -93,7 +100,7 @@ test('does one thing at a time on a pull request', () => {
 
 test('hands over to a person instead of a third repair, once', () => {
   const runs = [reviewed, run('respond me/app #5 review-1'), run('respond me/app #5 ci-old')];
-  const state = { issues: [issue(1, { labels: [], approval: null })], pulls: [pull({ reviews: [review()] })], runs };
+  const state = { issues: [issue(1, { labels: [], approval: null, author: 'none' })], pulls: [pull({ reviews: [review()] })], runs };
   assert.deepEqual(go(state), [{ do: 'hand-over', item: 1, repo: 'me/app', number: 5, reason: 'review 7 by ann' }]);
-  assert.deepEqual(go({ ...state, issues: [issue(1, { labels: ['needs-person'], approval: null })] }), []);
+  assert.deepEqual(go({ ...state, issues: [issue(1, { labels: ['needs-person'], approval: null, author: 'none' })] }), []);
 });

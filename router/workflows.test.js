@@ -23,7 +23,7 @@ test('every compiled workflow scans for secrets before it publishes anything', (
 });
 
 test('a worker publishes only for a live target', () => {
-  for (const name of ['build', 'review', 'respond']) assert.match(read(`${name}.lock.yml`), /GH_AW_SAFE_OUTPUTS_STAGED: \$\{\{ github\.event\.inputs\.stage != 'live' \}\}/, name);
+  for (const name of ['triage', 'build', 'review', 'respond']) assert.match(read(`${name}.lock.yml`), /GH_AW_SAFE_OUTPUTS_STAGED: \$\{\{ github\.event\.inputs\.stage != 'live' \}\}/, name);
   for (const { repo, stage } of JSON.parse(read('../../targets.json'))) assert.ok(['staged', 'live'].includes(stage), repo);
 });
 
@@ -39,10 +39,4 @@ test('no MCP server is dropped when a workflow is compiled', () => {
     for (const server of servers) assert.ok(compiled.some(({ name }) => name === server), `${file}: ${server}`);
     assert.match(lock, /GH_AW_INFO_SUPPORTS_TOOLS_ALLOWLIST: "true"/, file);
   }
-});
-
-test('the issue form offers exactly the listed targets', () => {
-  const targets = JSON.parse(read('../../targets.json')).map((target) => target.repo);
-  const options = read('../ISSUE_TEMPLATE/work.yml').split('options:')[1].split('validations:')[0].match(/[\w.-]+\/[\w.-]+/g);
-  assert.deepEqual(options, targets);
 });

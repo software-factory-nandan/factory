@@ -5,8 +5,8 @@ works on other repositories: those get branches, pull requests and comments, but
 
 | Step | Who | What happens |
 | --- | --- | --- |
-| Request | **person** | Opens an issue here and picks the target repository |
-| Triage | agent | Labels it, asks for missing details, looks for duplicates (`triage.md`) |
+| Request | **person** | Opens an issue in the target repository |
+| Triage | agent | Labels it, asks for missing details, looks for duplicates (`triage.md`). Only for people with write access |
 | Approve | **person** | Adds `ready-to-build` |
 | Build | agent | Writes a failing test, fixes it, opens a draft pull request in the target (`build.md`) |
 | Accept the draft | **person** | Presses **Ready for review** in the target |
@@ -14,14 +14,16 @@ works on other repositories: those get branches, pull requests and comments, but
 | Repair | agent | Answers "Request changes" from a person or the factory's own reviewer, or fixes failed CI, twice at most (`respond.md`) |
 | Merge | **person** | Approves and merges |
 
-`route.yml` starts the build, review and repair. It has no AI: `router/decide.js` holds its rules. It runs when an issue
-is labelled and every 15 minutes, because the targets cannot notify this repository.
+`route.yml` starts every agent. It has no AI: `router/decide.js` holds its rules. It looks at the targets every 15 minutes,
+because they cannot notify this repository. To look now: `gh workflow run route.yml -R software-factory-nandan/factory`.
 
 ## Add a target
 
 1. Install the factory's GitHub App on the repository. It must be public: this repository's logs are.
-2. Add it to `targets.json` and to `.github/ISSUE_TEMPLATE/work.yml`.
-3. Start with `"stage": "staged"`: agents do all the work, but publish nothing. The run's summary shows what they would
+2. Turn on its Issues (a fork has them off), and copy the labels:
+   `gh label clone software-factory-nandan/factory -R owner/name`.
+3. Add it to `targets.json`.
+4. Start with `"stage": "staged"`: agents do all the work, but publish nothing. The run's summary shows what they would
    have published. Change it to `live` when that looks right.
 
 ## Set up

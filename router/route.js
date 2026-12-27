@@ -1,6 +1,6 @@
 // Reads the state from GitHub, asks decide.js what to do, and does it. Run by .github/workflows/route.yml.
-//   GITHUB_TOKEN  this repository: issues, and starting the workers
-//   TARGET_TOKEN  the App's token, read-only: the target repositories
+//   GITHUB_TOKEN  this repository: starting the workers
+//   TARGET_TOKEN  the App's token: the target repositories. It can write to issues only
 import { readFileSync } from 'node:fs';
 import { decide, HANDED_OVER, READY } from './decide.js';
 
@@ -65,10 +65,22 @@ async function pullsOf(repo) {
   }));
 }
 
-async function approvalOf(number) {
-  const events = await all(GITHUB_TOKEN, `repos/${factory}/issues/${number}/events`);
+async function issuesOf(repo) {
+  const open = (await all(TARGET_TOKEN, `repos/${repo}/issues?state=open`)).filter((issue) => !issue.pull_request);
+  return Promise.all(open.map(async (issue) => {
+    const labels = issue.labels.map((label) => label.name);
+    return {
+      repo, number: issue.number, labels, created: issue.created_at,
+      author: issue.user ? await permission(TARGET_TOKEN, repo, issue.user.login) : 'none',
+      approval: labels.includes(READY) ? await approvalOf(repo, issue.number) : null,
+    };
+  }));
+}
+
+async function approvalOf(repo, number) {
+  const events = await all(TARGET_TOKEN, `repos/${repo}/issues/${number}/events`);
   const label = events.filter((event) => event.event === 'labeled' && event.label.name === READY).at(-1);
-  return label ? { id: label.id, permission: await permission(GITHUB_TOKEN, factory, label.actor.login) } : null;
+  return label ? { id: label.id, permission: await permission(TARGET_TOKEN, repo, label.actor.login) } : null;
 }
 
 async function runsOf(worker, since) {
@@ -79,31 +91,31 @@ async function runsOf(worker, since) {
 async function read() {
   const privateRepos = [];
   const pulls = [];
+  const issues = [];
   const installed = await all(TARGET_TOKEN, 'installation/repositories', (page) => page.repositories.map((repo) => repo.full_name));
   for (const { repo } of targets) {
     try {
       // A public repository can be read without the App, but not written to.
       if (!installed.includes(repo)) throw new Error('the GitHub App is not installed on it');
       if ((await api(TARGET_TOKEN, `repos/${repo}`)).private) privateRepos.push(repo);
-      else pulls.push(...(await pullsOf(repo)));
+      else {
+        const [theirPulls, theirIssues] = await Promise.all([pullsOf(repo), issuesOf(repo)]);
+        pulls.push(...theirPulls);
+        issues.push(...theirIssues);
+      }
     } catch (error) {
       // One unreachable target must not stop the others, and must not get work.
       console.log(`::warning::Skipping ${repo}: ${error.message}`);
       targets.splice(targets.findIndex((target) => target.repo === repo), 1, { repo: `unreachable:${repo}` });
     }
   }
-  const open = (await all(GITHUB_TOKEN, `repos/${factory}/issues?state=open`)).filter((issue) => !issue.pull_request);
-  const issues = await Promise.all(open.map(async (issue) => {
-    const labels = issue.labels.map((label) => label.name);
-    return { number: issue.number, body: issue.body, labels, created: issue.created_at, approval: labels.includes(READY) ? await approvalOf(issue.number) : null };
-  }));
   // Every run that could concern an open item: none is older than the oldest of them.
-  const since = [...issues.filter((issue) => issue.approval), ...pulls].map((item) => item.created).sort()[0]?.slice(0, 10);
-  const runs = since ? (await Promise.all(['build', 'review', 'respond'].map((worker) => runsOf(worker, since)))).flat() : [];
-  return { factory, targets, issues, pulls, runs, privateRepos };
+  const since = [...issues, ...pulls].map((item) => item.created).sort()[0]?.slice(0, 10);
+  const runs = since ? (await Promise.all(['triage', 'build', 'review', 'respond'].map((worker) => runsOf(worker, since)))).flat() : [];
+  return { targets, issues, pulls, runs, privateRepos };
 }
 
-const comment = (number, body) => api(GITHUB_TOKEN, `repos/${factory}/issues/${number}/comments`, { method: 'POST', body: { body } });
+const comment = (repo, number, body) => api(TARGET_TOKEN, `repos/${repo}/issues/${number}/comments`, { method: 'POST', body: { body } });
 
 async function start({ worker, repo, number, key, reason, reviewer }) {
   const { stage } = targets.find((target) => target.repo === repo);
@@ -121,13 +133,13 @@ async function start({ worker, repo, number, key, reason, reviewer }) {
 
 const perform = {
   start,
-  async refuse({ item, reason }) {
-    await api(GITHUB_TOKEN, `repos/${factory}/issues/${item}/labels/${READY}`, { method: 'DELETE' });
-    await comment(item, `Not started: ${reason}. Fix that, then add \`${READY}\` again.`);
+  async refuse({ repo, item, reason }) {
+    await api(TARGET_TOKEN, `repos/${repo}/issues/${item}/labels/${READY}`, { method: 'DELETE' });
+    await comment(repo, item, `Not started: ${reason}. Fix that, then add \`${READY}\` again.`);
   },
   async 'hand-over'({ item, repo, number, reason }) {
-    await api(GITHUB_TOKEN, `repos/${factory}/issues/${item}/labels`, { method: 'POST', body: { labels: [HANDED_OVER] } });
-    await comment(item, `Over to you: Bob has already made two rounds of changes to ${repo}#${number}, and it needs more (${reason}).`);
+    await api(TARGET_TOKEN, `repos/${repo}/issues/${item}/labels`, { method: 'POST', body: { labels: [HANDED_OVER] } });
+    await comment(repo, item, `Over to you: Bob has already made two rounds of changes to #${number}, and it needs more (${reason}).`);
   },
 };
 
