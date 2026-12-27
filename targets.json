@@ -10,7 +10,7 @@
   {
     "repo": "software-factory-nandan/carbon",
     "base": "main",
-    "stage": "staged",
+    "stage": "live",
     "setup": "export IBM_TELEMETRY_DISABLED=true && YARN_HTTP_PROXY=$HTTP_PROXY YARN_HTTPS_PROXY=$HTTPS_PROXY YARN_ENABLE_HARDENED_MODE=0 yarn install --immutable && yarn lerna run build --scope=@carbon/react --include-dependencies",
     "test": "yarn test <the folders you changed>, then yarn test packages/react/__tests__/PublicAPI-test.ts",
     "areas": ["correctness", "practices"],
