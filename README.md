@@ -11,7 +11,7 @@ works on other repositories: those get branches, pull requests and comments, but
 | Build | agent | Writes a failing test, fixes it, opens a draft pull request in the target (`build.md`) |
 | Accept the draft | **person** | Presses **Ready for review** in the target |
 | Review | agent | Comments or requests changes; it can never approve (`review.md`) |
-| Repair | agent | Answers a person's "Request changes", or fixes failed CI, twice at most (`respond.md`) |
+| Repair | agent | Answers "Request changes" from a person or the factory's own reviewer, or fixes failed CI, twice at most (`respond.md`) |
 | Merge | **person** | Approves and merges |
 
 `route.yml` starts the build, review and repair. It has no AI: `router/decide.js` holds its rules. It runs when an issue

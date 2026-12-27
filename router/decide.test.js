@@ -8,9 +8,9 @@ const issue = (number, extra = {}) => ({
   number, body: body('me/app'), labels: ['ready-to-build'], approval: { id: number * 10, permission: 'write' }, ...extra,
 });
 const pull = (extra = {}) => ({
-  repo: 'me/app', number: 5, body: 'Closes me/factory#1', draft: false, sha: 'abc', labels: ['factory'], ci: 'passed', review: null, ...extra,
+  repo: 'me/app', number: 5, body: 'Closes me/factory#1', draft: false, sha: 'abc', labels: ['factory'], ci: 'passed', reviews: [], ...extra,
 });
-const review = (extra = {}) => ({ id: 7, state: 'CHANGES_REQUESTED', login: 'ann', permission: 'write', bot: false, ...extra });
+const review = (extra = {}) => ({ id: 7, state: 'CHANGES_REQUESTED', login: 'ann', permission: 'write', own: false, ...extra });
 const run = (title, status = 'completed') => ({ title, status });
 const go = (state) => decide({ factory, targets: [{ repo: 'me/app' }], issues: [], pulls: [], runs: [], privateRepos: [], ...state });
 const reviewed = run('review me/app #5 ready');
@@ -62,14 +62,22 @@ test('reviews a pull request once, when it is ready', () => {
 });
 
 test('answers a review that requests changes once', () => {
-  const state = { pulls: [pull({ review: review() })], runs: [reviewed] };
+  const state = { pulls: [pull({ reviews: [review()] })], runs: [reviewed] };
   assert.deepEqual(go(state), [{ do: 'start', worker: 'respond', repo: 'me/app', number: 5, key: 'review-7', reason: 'review 7 by ann' }]);
   assert.deepEqual(go({ ...state, runs: [reviewed, run('respond me/app #5 review-7')] }), []);
 });
 
-test('does not answer bots, outsiders, or reviews that ask for nothing', () => {
-  for (const r of [review({ bot: true }), review({ permission: 'read' }), review({ state: 'APPROVED' }), review({ state: 'COMMENTED' })])
-    assert.deepEqual(go({ pulls: [pull({ review: r })], runs: [reviewed] }), []);
+test('answers the factory\'s own reviewer too, after people, one review at a time', () => {
+  const own = review({ id: 8, login: 'factory[bot]', permission: null, own: true });
+  const pulls = [pull({ reviews: [review(), own] })];
+  assert.deepEqual(go({ pulls, runs: [reviewed] }).map((a) => a.key), ['review-7']);
+  assert.deepEqual(go({ pulls, runs: [reviewed, run('respond me/app #5 review-7')] }).map((a) => a.key), ['review-8']);
+  assert.deepEqual(go({ pulls: [pull({ reviews: [{ ...own, state: 'DISMISSED' }] })], runs: [reviewed] }), []);
+});
+
+test('does not answer other bots, outsiders, or reviews that ask for nothing', () => {
+  for (const r of [review({ login: 'other[bot]', permission: 'none' }), review({ permission: 'read' }), review({ state: 'APPROVED' }), review({ state: 'COMMENTED' })])
+    assert.deepEqual(go({ pulls: [pull({ reviews: [r] })], runs: [reviewed] }), []);
 });
 
 test('repairs failed CI once per commit, on drafts too, before any review', () => {
@@ -78,12 +86,12 @@ test('repairs failed CI once per commit, on drafts too, before any review', () =
 });
 
 test('does one thing at a time on a pull request', () => {
-  assert.deepEqual(go({ pulls: [pull({ review: review() })], runs: [run('review me/app #5 ready', 'in_progress')] }), []);
+  assert.deepEqual(go({ pulls: [pull({ reviews: [review()] })], runs: [run('review me/app #5 ready', 'in_progress')] }), []);
 });
 
 test('hands over to a person instead of a third repair, once', () => {
   const runs = [reviewed, run('respond me/app #5 review-1'), run('respond me/app #5 ci-old')];
-  const state = { issues: [issue(1, { labels: [], approval: null })], pulls: [pull({ review: review() })], runs };
+  const state = { issues: [issue(1, { labels: [], approval: null })], pulls: [pull({ reviews: [review()] })], runs };
   assert.deepEqual(go(state), [{ do: 'hand-over', item: 1, repo: 'me/app', number: 5, reason: 'review 7 by ann' }]);
   assert.deepEqual(go({ ...state, issues: [issue(1, { labels: ['needs-person'], approval: null })] }), []);
 });

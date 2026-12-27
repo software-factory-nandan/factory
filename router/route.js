@@ -49,13 +49,18 @@ async function pullsOf(repo) {
   const ours = open.filter((pull) => pull.user.login === `${APP_SLUG}[bot]` && pull.head.repo?.full_name === repo);
   return Promise.all(ours.map(async (pull) => {
     const reviews = await all(TARGET_TOKEN, `repos/${repo}/pulls/${pull.number}/reviews`);
-    // A plain comment does not take back an earlier "Request changes".
-    const last = reviews.filter((r) => r.user && r.user.type !== 'Bot' && ['CHANGES_REQUESTED', 'APPROVED', 'DISMISSED'].includes(r.state)).at(-1);
+    // A plain comment does not take back an earlier "Request changes". Of the bots, only the factory's own reviewer counts.
+    const isOwn = (review) => review.user.login === `${APP_SLUG}[bot]`;
+    const decisions = reviews.filter((r) => r.user && (r.user.type !== 'Bot' || isOwn(r)) && ['CHANGES_REQUESTED', 'APPROVED', 'DISMISSED'].includes(r.state));
+    const newest = [...new Map(decisions.map((review) => [review.user.login, review])).values()].sort((a, b) => isOwn(a) - isOwn(b));
     return {
       repo, number: pull.number, body: pull.body, draft: pull.draft, sha: pull.head.sha, created: pull.created_at,
       labels: pull.labels.map((label) => label.name),
       ci: await ciOf(repo, pull.head.sha),
-      review: last ? { id: last.id, state: last.state, login: last.user.login, bot: false, permission: await permission(TARGET_TOKEN, repo, last.user.login) } : null,
+      reviews: await Promise.all(newest.map(async (review) => ({
+        id: review.id, state: review.state, login: review.user.login, own: isOwn(review),
+        permission: isOwn(review) ? null : await permission(TARGET_TOKEN, repo, review.user.login),
+      }))),
     };
   }));
 }

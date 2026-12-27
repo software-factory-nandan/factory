@@ -1,5 +1,5 @@
 ---
-description: Answers a person's review that requests changes, or repairs failed CI, on a factory pull request.
+description: Answers a review that requests changes, by a person or by the factory's own reviewer, or repairs failed CI, on a factory pull request.
 run-name: "respond ${{ inputs.target_repo }} #${{ inputs.number }} ${{ inputs.key }}"
 
 on:
@@ -33,6 +33,8 @@ tools:
   edit:
   github:
     toolsets: [issues, repos, pull_requests, actions]
+    min-integrity: approved # the default for public repositories; trusted-users needs it written out
+    trusted-users: ["factory-nandan[bot]"] # so that it can read the factory's own reviews
 
 safe-outputs:
   push-to-pull-request-branch:
