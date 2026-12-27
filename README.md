@@ -1,0 +1,43 @@
+# factory
+
+A software factory on [GitHub Agentic Workflows](https://github.github.com/gh-aw/), run by IBM Bob. It lives here and
+works on other repositories: those get branches, pull requests and comments, but no factory files.
+
+| Step | Who | What happens |
+| --- | --- | --- |
+| Request | **person** | Opens an issue here and picks the target repository |
+| Triage | agent | Labels it, asks for missing details, looks for duplicates (`triage.md`) |
+| Approve | **person** | Adds `ready-to-build` |
+| Build | agent | Writes a failing test, fixes it, opens a draft pull request in the target (`build.md`) |
+| Accept the draft | **person** | Presses **Ready for review** in the target |
+| Review | agent | Comments or requests changes; it can never approve (`review.md`) |
+| Repair | agent | Answers a person's "Request changes", or fixes failed CI, twice at most (`respond.md`) |
+| Merge | **person** | Approves and merges |
+
+`route.yml` starts the build, review and repair. It has no AI: `router/decide.js` holds its rules. It runs when an issue
+is labelled and every 15 minutes, because the targets cannot notify this repository.
+
+## Add a target
+
+1. Install the factory's GitHub App on the repository. It must be public: this repository's logs are.
+2. Add it to `targets.json` and to `.github/ISSUE_TEMPLATE/work.yml`.
+
+## Set up
+
+| Name | Kind | What it is |
+| --- | --- | --- |
+| `FACTORY_APP_CLIENT_ID` | variable | The GitHub App's client ID |
+| `FACTORY_APP_PRIVATE_KEY` | secret | The GitHub App's private key |
+| `BOB_API_KEY` | secret | A Bob API key with the Inference scope |
+
+## Safety
+
+- Only people with write access can start work. Bob is read-only; gh-aw publishes what he asks for, within limits.
+- Everything he wants to publish is scanned for secrets first. gh-aw's AI threat scan does not support Bob, so **nothing
+  looks for prompt injection or malicious code: read a change before you merge it.**
+- Agents only touch pull requests that the factory's own App opened.
+- A run is capped at 5 Bobcoins. Bob's key is visible to the commands he runs; the firewall limits where they connect.
+
+## Change a workflow
+
+Edit the `.md`, run `gh aw compile --strict` (gh-aw v1.4.8), and commit it with its `.lock.yml`. Run `npm test`.

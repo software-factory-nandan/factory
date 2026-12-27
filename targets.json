@@ -1,0 +1,10 @@
+[
+  {
+    "repo": "software-factory-nandan/factory-sandbox",
+    "base": "main",
+    "stage": "live",
+    "setup": "",
+    "test": "npm test",
+    "areas": ["correctness", "practices"]
+  }
+]
