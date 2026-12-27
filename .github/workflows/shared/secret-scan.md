@@ -3,6 +3,7 @@
 # secrets from being published. It does not look for prompt injection or malicious code, so a person reads every change
 # before it is merged. It must stay inside the publishing job: that job runs even when a job it needs has failed.
 safe-outputs:
+  runs-on: ubuntu-latest # the small default machine has no Docker
   threat-detection:
     engine: false
   steps:

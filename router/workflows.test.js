@@ -13,6 +13,7 @@ test('every compiled workflow scans for secrets before it publishes anything', (
     const scan = job.indexOf('- name: Block secrets in what the agent wants to publish');
     const publish = job.indexOf('- name: Process Safe Outputs');
     assert.ok(scan > 0 && scan < publish, name);
+    assert.match(job, /^    runs-on: ubuntu-latest/m, `${name}: the scan needs Docker`);
     // A step with its own `if` could run although the scan failed.
     assert.doesNotMatch(job.slice(publish).split('\n      - name:')[0], /^        if:/m, name);
     assert.doesNotMatch(job.slice(scan, publish), /continue-on-error/, name);
