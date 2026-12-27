@@ -36,6 +36,8 @@ is labelled and every 15 minutes, because the targets cannot notify this reposit
 - Everything he wants to publish is scanned for secrets first. gh-aw's AI threat scan does not support Bob, so **nothing
   looks for prompt injection or malicious code: read a change before you merge it.**
 - Agents only touch pull requests that the factory's own App opened.
+- gh-aw hides text by authors it does not trust from Bob, and every CI log. A repair needs some of that, so
+  `router/evidence.js` hands him the one review or failed log he must answer. A CI log can hold text by anyone.
 - A run is capped at 5 Bobcoins. Bob's key is visible to the commands he runs; the firewall limits where they connect.
 
 ## Change a workflow
