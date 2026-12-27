@@ -8,6 +8,7 @@ on:
       target_repo: { description: "Target repository (owner/name)", required: true, type: string }
       target_name: { description: "The target's name without its owner", required: true, type: string }
       number: { description: "Pull request number in the target repository", required: true, type: string }
+      stage: { description: "live, or staged to publish nothing", required: false, default: staged, type: string }
       key: { description: "What started this run (set by the router)", required: false, type: string }
 
 concurrency:

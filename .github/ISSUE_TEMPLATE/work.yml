@@ -8,6 +8,7 @@ body:
       description: Keep in step with targets.json
       options:
         - software-factory-nandan/factory-sandbox
+        - software-factory-nandan/carbon
     validations: { required: true }
   - type: textarea
     id: request

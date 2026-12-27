@@ -6,5 +6,21 @@
     "setup": "",
     "test": "npm test",
     "areas": ["correctness", "practices"]
+  },
+  {
+    "repo": "software-factory-nandan/carbon",
+    "base": "main",
+    "stage": "staged",
+    "setup": "YARN_ENABLE_HARDENED_MODE=0 yarn install --immutable && yarn lerna run build --scope=@carbon/react --include-dependencies",
+    "test": "yarn test <the folders you changed>, then yarn test packages/react/__tests__/PublicAPI-test.ts",
+    "areas": ["correctness", "practices"],
+    "notes": [
+      "A fork of a large design system. Work only in the package the issue names, and run only the tests of what you change: the whole suite takes too long.",
+      "No React test runs before the setup's build. After changing another package, build it again.",
+      "Before committing, run yarn prettier --check and yarn oxlint on the files you changed.",
+      "A change to a component's props changes the public API snapshot. Update it only for a change the issue asks for, and say so in the pull request.",
+      "Risky, so leave alone unless the issue asks: generated files, theme tokens, icons, yarn.lock, .github, and anything behind a v12 feature flag.",
+      "React and web components should match. If the same problem is in the other one, say so in the pull request, and do not fix it there."
+    ]
   }
 ]

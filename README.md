@@ -21,6 +21,8 @@ is labelled and every 15 minutes, because the targets cannot notify this reposit
 
 1. Install the factory's GitHub App on the repository. It must be public: this repository's logs are.
 2. Add it to `targets.json` and to `.github/ISSUE_TEMPLATE/work.yml`.
+3. Start with `"stage": "staged"`: agents do all the work, but publish nothing. The run's summary shows what they would
+   have published. Change it to `live` when that looks right.
 
 ## Set up
 
@@ -35,6 +37,7 @@ is labelled and every 15 minutes, because the targets cannot notify this reposit
 - Only people with write access can start work. Bob is read-only; gh-aw publishes what he asks for, within limits.
 - Everything he wants to publish is scanned for secrets first. gh-aw's AI threat scan does not support Bob, so **nothing
   looks for prompt injection or malicious code: read a change before you merge it.**
+- Nothing is published that links to an issue or pull request of another owner, such as the original of a fork.
 - Agents only touch pull requests that the factory's own App opened.
 - gh-aw hides text by authors it does not trust from Bob, and every CI log. A repair needs some of that, so
   `router/evidence.js` hands him the one review or failed log he must answer. A CI log can hold text by anyone.

@@ -11,6 +11,8 @@ engine:
     - role: api-key
       secret: BOB_API_KEY
   behaviors:
+    capabilities:
+      tools-allowlist: true # the MCP gateway enforces it; without this gh-aw silently drops every custom MCP server
     supported-env-var-keys:
       - BOB_API_KEY
     manifest:

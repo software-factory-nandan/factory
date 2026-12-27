@@ -5,7 +5,7 @@ checkout:
   - repository: ${{ github.event.inputs.target_repo }}
     path: target
     current: true
-    fetch-depth: 0
+    fetch-depth: 200 # full history of a large target takes too long
     fetch: ["refs/pulls/open/*"]
 tools:
   bash: true
@@ -14,6 +14,7 @@ tools:
 network:
   allowed: [defaults, node, bob.ibm.com, "*.bob.ibm.com"]
 safe-outputs:
+  staged: ${{ github.event.inputs.stage != 'live' }} # the target's stage in targets.json; anything but live is a preview
   github-app:
     client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
     private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
@@ -25,4 +26,8 @@ safe-outputs:
 You work on `${{ github.event.inputs.target_repo }}`. It is checked out in `target/`. Run `cd target` first and stay there: the
 folder above it is the factory, which you never change. The factory's `targets.json` has this repository's entry, with
 its `base` branch, its `setup` command (run it before anything else; empty means none) and its `test` command. Follow
-the target's own `AGENTS.md` and contributing guide where it has them.
+the target's own `AGENTS.md` and contributing guide where it has them, and the entry's `notes`. Setup can take ten minutes:
+give that command a long timeout.
+
+Never mention an issue, pull request or person of any other repository, in a commit message or anywhere else, not even
+as a link: GitHub would show it there. `${{ github.repository }}` and the target are the only exceptions.

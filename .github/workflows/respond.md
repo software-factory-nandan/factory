@@ -10,6 +10,7 @@ on:
       number: { description: "Pull request number in the target repository", required: true, type: string }
       reason: { description: "review <id> by <login>, or: failed CI on <commit>", required: true, type: string }
       reviewer: { description: "The person to ask for another look", required: false, type: string }
+      stage: { description: "live, or staged to publish nothing", required: false, default: staged, type: string }
       key: { description: "review-<id> or ci-<commit>: what to answer (set by the router)", required: true, type: string }
 
 concurrency:
@@ -68,7 +69,7 @@ steps:
 jobs:
   hand_back:
     needs: [safe_outputs]
-    if: needs.safe_outputs.result == 'success' && github.event.inputs.reviewer != ''
+    if: needs.safe_outputs.result == 'success' && github.event.inputs.reviewer != '' && github.event.inputs.stage == 'live'
     runs-on: ubuntu-latest
     permissions: {}
     steps:

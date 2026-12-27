@@ -106,7 +106,8 @@ async function read() {
 const comment = (number, body) => api(GITHUB_TOKEN, `repos/${factory}/issues/${number}/comments`, { method: 'POST', body: { body } });
 
 async function start({ worker, repo, number, key, reason, reviewer }) {
-  const inputs = { target_repo: repo, target_name: repo.split('/')[1], number: String(number), key, ...(reason && { reason }), ...(reviewer && { reviewer }) };
+  const { stage } = targets.find((target) => target.repo === repo);
+  const inputs = { stage, target_repo: repo, target_name: repo.split('/')[1], number: String(number), key, ...(reason && { reason }), ...(reviewer && { reviewer }) };
   await api(GITHUB_TOKEN, `repos/${factory}/actions/workflows/${worker}.lock.yml/dispatches`, { method: 'POST', body: { ref, inputs } });
   // The run's name is our only memory, so wait until GitHub lists it: the next router run must see it.
   const title = `${worker} ${repo} #${number} ${key}`;
