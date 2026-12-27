@@ -59,14 +59,14 @@ export function decide(state) {
     );
     const repair =
       review
-        ? { key: `review-${review.id}`, reason: `review ${review.id} by ${review.login}` }
+        ? { key: `review-${review.id}`, reason: `review ${review.id} by ${review.login}`, ...(!review.own && { reviewer: review.login }) }
         : pull.ci === 'failed' && !seen('respond', pull.repo, pull.number, `ci-${pull.sha}`)
           ? { key: `ci-${pull.sha}`, reason: `failed CI on ${pull.sha}` }
           : null;
 
     if (repair) {
       if (on.filter((run) => run.worker === 'respond').length < MAX_REPAIRS) {
-        start('respond', pull.repo, pull.number, repair.key, { reason: repair.reason });
+        start('respond', pull.repo, pull.number, repair.key, { reason: repair.reason, ...(repair.reviewer && { reviewer: repair.reviewer }) });
       } else {
         const item = itemOf(pull.body, state.factory);
         const labels = state.issues.find((issue) => issue.number === item)?.labels ?? [];

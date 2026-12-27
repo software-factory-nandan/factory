@@ -9,6 +9,7 @@ on:
       target_name: { description: "The target's name without its owner", required: true, type: string }
       number: { description: "Pull request number in the target repository", required: true, type: string }
       reason: { description: "review <id> by <login>, or: failed CI on <commit>", required: true, type: string }
+      reviewer: { description: "The person to ask for another look", required: false, type: string }
       key: { description: "What started this run (set by the router)", required: false, type: string }
 
 concurrency:
@@ -52,6 +53,28 @@ safe-outputs:
     target-repo: ${{ github.event.inputs.target_repo }}
     target: ${{ github.event.inputs.number }}
     max: 1
+
+jobs:
+  hand_back:
+    needs: [safe_outputs]
+    if: needs.safe_outputs.result == 'success' && github.event.inputs.reviewer != ''
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          repositories: ${{ github.event.inputs.target_name }}
+          permission-pull-requests: write
+      - name: Ask the reviewer to look again
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.event.inputs.target_repo }}
+          PR: ${{ github.event.inputs.number }}
+          REVIEWER: ${{ github.event.inputs.reviewer }}
+        run: gh api --silent "repos/$REPO/pulls/$PR/requested_reviewers" -f "reviewers[]=$REVIEWER"
 
 timeout-minutes: 30
 ---
