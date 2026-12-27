@@ -11,10 +11,11 @@
     "repo": "software-factory-nandan/carbon",
     "base": "main",
     "stage": "staged",
-    "setup": "YARN_ENABLE_HARDENED_MODE=0 yarn install --immutable && yarn lerna run build --scope=@carbon/react --include-dependencies",
+    "setup": "YARN_HTTP_PROXY=$HTTP_PROXY YARN_HTTPS_PROXY=$HTTPS_PROXY YARN_ENABLE_HARDENED_MODE=0 yarn install --immutable && yarn lerna run build --scope=@carbon/react --include-dependencies",
     "test": "yarn test <the folders you changed>, then yarn test packages/react/__tests__/PublicAPI-test.ts",
     "areas": ["correctness", "practices"],
     "notes": [
+      "Yarn ignores the sandbox's proxy unless it is told, as the setup does. Without that, every download fails.",
       "A fork of a large design system. Work only in the package the issue names, and run only the tests of what you change: the whole suite takes too long.",
       "No React test runs before the setup's build. After changing another package, build it again.",
       "Before committing, run yarn prettier --check and yarn oxlint on the files you changed.",
