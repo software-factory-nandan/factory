@@ -7,6 +7,11 @@ checkout:
     current: true
     fetch-depth: 200 # full history of a large target takes too long
     fetch: ["refs/pulls/open/*"]
+steps:
+  - name: Commit as the factory
+    run: |
+      git -C target config user.name "factory-nandan[bot]"
+      git -C target config user.email "374394942+factory-nandan[bot]@users.noreply.github.com"
 tools:
   bash: true
   github:
