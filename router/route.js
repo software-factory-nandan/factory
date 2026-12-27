@@ -74,8 +74,11 @@ async function runsOf(worker, since) {
 async function read() {
   const privateRepos = [];
   const pulls = [];
+  const installed = await all(TARGET_TOKEN, 'installation/repositories', (page) => page.repositories.map((repo) => repo.full_name));
   for (const { repo } of targets) {
     try {
+      // A public repository can be read without the App, but not written to.
+      if (!installed.includes(repo)) throw new Error('the GitHub App is not installed on it');
       if ((await api(TARGET_TOKEN, `repos/${repo}`)).private) privateRepos.push(repo);
       else pulls.push(...(await pullsOf(repo)));
     } catch (error) {
