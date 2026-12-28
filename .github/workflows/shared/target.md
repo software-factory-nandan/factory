@@ -56,3 +56,4 @@ commands, and notes. Setup can take ten minutes, so give it a long timeout.
 - Run the tests of what you change. Never weaken a test to make it pass.
 - Say only what is true on GitHub now. If something failed or was refused, say that.
 - Never mention an issue, pull request or person of another repository.
+- In a link to a file on GitHub, leave out the `#` and what follows, also when a template has it: publishing breaks such links.
