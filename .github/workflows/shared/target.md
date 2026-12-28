@@ -30,9 +30,16 @@ safe-outputs:
 
 You work on `${{ github.event.inputs.target_repo }}`. It is checked out in `target/`. Run `cd target` first and stay there: the
 folder above it is the factory, which you never change. The factory's `targets.json` has this repository's entry, with
-its `base` branch, its `setup` command (run it before anything else; empty means none) and its `test` command. Follow
-the target's own `AGENTS.md` and contributing guide where it has them, and the entry's `notes`. Setup can take ten minutes:
-give that command a long timeout.
+its `base` branch, its `setup` command (run it before anything else; empty means none), its `test` command and `notes`.
+Setup can take ten minutes: give that command a long timeout.
+
+The target's own rules come before your habits. Before you change, review or write anything:
+
+1. Read its `AGENTS.md` from the first line to the last, and the `AGENTS.md` closest to the code you work on. If there is
+   none, read its contributing guide.
+2. Open every guide and template they name that applies to this task, such as its style guide, testing guide, commit
+   conventions, and pull request or issue template. Reading that a file must be used is not the same as using it.
+3. Do what they say, unless it conflicts with a limit in these instructions.
 
 Never mention an issue, pull request or person of any other repository, in a commit message or anywhere else, not even
 as a link: GitHub would show it there. The target itself is the only exception; write its issues as `#12`.

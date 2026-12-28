@@ -23,7 +23,7 @@ jobs:
           owner: ${{ github.repository_owner }}
           permission-contents: read
           permission-issues: write
-          permission-pull-requests: read
+          permission-pull-requests: write
           permission-checks: read
       - run: node router/route.js
         env:

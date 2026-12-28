@@ -65,6 +65,9 @@ For a bug, look for reproduction steps, expected and actual behavior, relevant
 logs or errors, and environment details. For a feature or task, look for the
 problem being solved, desired outcome, and enough scope to understand the request.
 
+If the target has issue templates (`.github/ISSUE_TEMPLATE/`), the one for this type of issue shows what its maintainers
+need. Use it to find what is missing. An issue that has the details in another layout is complete.
+
 If essential details are missing:
 
 - apply `needs-info` when that label exists

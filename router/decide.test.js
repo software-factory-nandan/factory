@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { decide, itemOf, parseRun } from './decide.js';
+import { decide, itemOf, mentionsOf, parseRun } from './decide.js';
 
 const issue = (number, extra = {}) => ({
-  repo: 'me/app', number, labels: ['ready-to-build'], author: 'write', approval: { id: number * 10, permission: 'write' }, ...extra,
+  repo: 'me/app', number, labels: ['ready-to-build'], author: 'write', approval: { id: number * 10, by: 'label', permission: 'write' }, ...extra,
 });
 const pull = (extra = {}) => ({
-  repo: 'me/app', number: 5, body: 'Closes #1', draft: false, sha: 'abc', labels: ['factory'], ci: 'passed', reviews: [], ...extra,
+  repo: 'me/app', number: 5, body: 'Closes #1', draft: false, sha: 'abc', labels: ['factory'], ci: 'passed', asked: null, mentions: [], reviews: [], ...extra,
 });
 const review = (extra = {}) => ({ id: 7, state: 'CHANGES_REQUESTED', login: 'ann', permission: 'write', own: false, ...extra });
 const run = (title, status = 'completed') => ({ title, status });
@@ -27,7 +27,7 @@ test('starts an approved item once', () => {
 });
 
 test('builds again when the label is added again, but not while a build runs', () => {
-  const again = issue(1, { approval: { id: 99, permission: 'admin' } });
+  const again = issue(1, { approval: { id: 99, by: 'label', permission: 'admin' } });
   assert.equal(go({ issues: [again], runs: [run('build me/app #1 label-10')] })[0].key, 'label-99');
   assert.deepEqual(go({ issues: [again], runs: [run('build me/app #1 label-10', 'in_progress')] }), []);
 });
@@ -50,7 +50,7 @@ test('refuses what it must not build', () => {
   const reason = (state) => { const [a, ...rest] = go(state); assert.equal(a.do, 'refuse'); assert.equal(rest.length, 0); return a.reason; };
   assert.deepEqual(go({ issues: [issue(1, { repo: 'evil/app' })] }), []);
   assert.deepEqual(go({ issues: [issue(1)], privateRepos: ['me/app'] }), []);
-  assert.match(reason({ issues: [issue(1, { approval: { id: 1, permission: 'triage' } })] }), /write access/);
+  assert.match(reason({ issues: [issue(1, { approval: { id: 1, by: 'label', permission: 'triage' } })] }), /write access/);
   assert.match(reason({ issues: [issue(1)], pulls: [pull({ draft: true })] }), /already has an open pull request/);
 });
 
@@ -103,4 +103,46 @@ test('hands over to a person instead of a third repair, once', () => {
   const state = { issues: [issue(1, { labels: [], approval: null, author: 'none' })], pulls: [pull({ reviews: [review()] })], runs };
   assert.deepEqual(go(state), [{ do: 'hand-over', item: 1, repo: 'me/app', number: 5, reason: 'review 7 by ann' }]);
   assert.deepEqual(go({ ...state, issues: [issue(1, { labels: ['needs-person'], approval: null, author: 'none' })] }), []);
+});
+
+test('builds an issue that is assigned to the account, like a labelled one', () => {
+  const assigned = issue(1, { labels: [], approval: { id: 50, by: 'assign', permission: 'write' } });
+  assert.deepEqual(go({ issues: [assigned] }).map((a) => [a.worker, a.key]), [['build', 'assign-50']]);
+  assert.deepEqual(go({ issues: [assigned], runs: [run('build me/app #1 assign-50')] }), []);
+  // Taking the assignment away leaves an older label, which must not start a second build.
+  assert.deepEqual(go({ issues: [issue(1)], runs: [run('build me/app #1 assign-50')] }), []);
+  const [refused] = go({ issues: [{ ...assigned, approval: { ...assigned.approval, permission: 'triage' } }] });
+  assert.deepEqual([refused.do, refused.by], ['refuse', 'assign']);
+});
+
+test('reviews when asked, on drafts and again too, then clears the request', () => {
+  const asked = { id: 60, permission: 'write' };
+  assert.deepEqual(go({ pulls: [pull({ asked, draft: true })] }).map((a) => [a.worker, a.key]), [['review', 'asked-60']]);
+  assert.deepEqual(go({ pulls: [pull({ asked })], runs: [reviewed] }).map((a) => a.key), ['asked-60']);
+  assert.deepEqual(go({ pulls: [pull({ asked })], runs: [run('review me/app #5 asked-60', 'in_progress')] }), []);
+  assert.deepEqual(go({ pulls: [pull({ asked })], runs: [run('review me/app #5 asked-60')] }), [{ do: 'clear-request', repo: 'me/app', number: 5 }]);
+  assert.deepEqual(go({ pulls: [pull({ asked: { ...asked, permission: 'triage' }, draft: true })] }), []);
+});
+
+test('answers a mention once, by people with write access, even after two repairs', () => {
+  const mention = { key: 'comment-70', login: 'ann', permission: 'write' };
+  const runs = [reviewed, run('respond me/app #5 review-1'), run('respond me/app #5 ci-old')];
+  const state = { pulls: [pull({ mentions: [mention] })], runs };
+  assert.deepEqual(go(state), [{ do: 'start', worker: 'respond', repo: 'me/app', number: 5, key: 'comment-70', reason: 'comment 70 by ann' }]);
+  assert.deepEqual(go({ ...state, runs: [...runs, run('respond me/app #5 comment-70')] }), []);
+  assert.deepEqual(go({ ...state, pulls: [pull({ mentions: [{ ...mention, permission: 'read' }] })] }), []);
+  // Answers to people do not use up the repairs.
+  const talked = [reviewed, run('respond me/app #5 comment-1'), run('respond me/app #5 mention-2')];
+  assert.equal(go({ pulls: [pull({ ci: 'failed' })], runs: talked })[0].key, 'ci-abc');
+});
+
+test('finds mentions, but not in quotes, code, longer names, bots or reviews answered otherwise', () => {
+  const by = (id, body, extra = {}) => ({ id, body, user: { login: 'ann', type: 'User' }, ...extra });
+  const comments = [
+    by(1, 'Hi @Me-App, please'), by(2, '> @me-app old\n\nthanks'), by(3, 'run `@me-app`'), by(4, '```\n@me-app\n```'), by(5, '@me-app-two'),
+    by(6, 'x@me-app'), by(7, '@me-app/team'), by(8, '@me-app', { user: { login: 'b[bot]', type: 'Bot' } }), by(9, null), by(10, '@me-app', { user: null }),
+  ];
+  const reviews = [by(20, '', { state: 'COMMENTED' }), by(21, '@me-app', { state: 'CHANGES_REQUESTED' }), by(22, '@me-app', { state: 'DISMISSED' }), by(23, '@me-app.', { state: 'APPROVED' })];
+  const lines = [by(30, 'why, @me-app?', { pull_request_review_id: 20 })];
+  assert.deepEqual(mentionsOf('me-app', comments, reviews, lines).map((m) => m.key), ['comment-1', 'mention-20', 'mention-23']);
 });

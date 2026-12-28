@@ -7,12 +7,16 @@ works on other repositories: those get branches, pull requests and comments, but
 | --- | --- | --- |
 | Request | **person** | Opens an issue in the target repository |
 | Triage | agent | Labels it, asks for missing details, looks for duplicates (`triage.md`). Only for people with write access |
-| Approve | **person** | Adds `ready-to-build` |
+| Approve | **person** | Assigns `software-factory-nandan`, or adds `ready-to-build` |
 | Build | agent | Writes a failing test, fixes it, opens a draft pull request in the target (`build.md`) |
-| Accept the draft | **person** | Presses **Ready for review** in the target |
+| Accept the draft | **person** | Presses **Ready for review** in the target. To have it reviewed again, or while it is a draft: requests a review from `software-factory-nandan` |
 | Review | agent | Comments or requests changes; it can never approve (`review.md`) |
-| Repair | agent | Answers "Request changes" from a person or the factory's own reviewer, or fixes failed CI, twice at most (`respond.md`) |
+| Repair | agent | Answers "Request changes" from a person or the factory's own reviewer, or fixes failed CI, twice at most. Also answers a comment that mentions `@software-factory-nandan`, any number of times (`respond.md`) |
 | Merge | **person** | Approves and merges |
+
+People call the factory by its real account, because GitHub does not let anyone assign an App. The App
+`factory-nandan[bot]` does the work: its tokens last an hour and reach only the targets. The account needs no token here.
+Do your own work from another account.
 
 `route.yml` starts every agent. It has no AI: `router/decide.js` holds its rules. It looks at the targets every 15 minutes,
 because they cannot notify this repository. To look now: `gh workflow run route.yml -R software-factory-nandan/factory`.
@@ -22,8 +26,10 @@ because they cannot notify this repository. To look now: `gh workflow run route.
 1. Install the factory's GitHub App on the repository. It must be public: this repository's logs are.
 2. Turn on its Issues (a fork has them off), and copy the labels:
    `gh label clone software-factory-nandan/factory -R owner/name`.
-3. Add it to `targets.json`.
-4. Start with `"stage": "staged"`: agents do all the work, but publish nothing. The run's summary shows what they would
+3. If another account owns it, invite `software-factory-nandan` with write access, so that it can be assigned.
+4. Add it to `targets.json`. Agents read the target's own `AGENTS.md`, guides and templates, so list only what those
+   do not say.
+5. Start with `"stage": "staged"`: agents do all the work, but publish nothing. The run's summary shows what they would
    have published. Change it to `live` when that looks right.
 
 ## Set up

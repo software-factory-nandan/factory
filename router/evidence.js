@@ -1,4 +1,4 @@
-// Writes down what a repair must answer: the one review the router accepted, or the logs of the jobs that failed. gh-aw
+// Writes down what a repair must answer: the one review or comment the router accepted, or the logs of failed jobs. gh-aw
 // keeps the agent from reading most of this itself, because it does not trust bots' line comments or any CI log. This
 // passes on only what the router's key names; everything else the agent reads still goes through gh-aw's filter.
 import { writeFileSync } from 'node:fs';
@@ -53,9 +53,13 @@ async function main() {
     }
   };
 
-  const [, kind, id] = /^(review|ci)-([0-9a-f]+)$/.exec(KEY) ?? [];
+  const [, kind, id] = /^(review|mention|comment|ci)-([0-9a-f]+)$/.exec(KEY) ?? [];
   let text;
-  if (kind === 'review') {
+  if (kind === 'comment') {
+    const comment = await (await get(`issues/comments/${id}`)).json();
+    if (!comment.issue_url.endsWith(`/${REPO}/issues/${NUMBER}`)) throw new Error(`Comment ${id} is not on #${NUMBER}`);
+    text = `# Comment ${id} by ${comment.user.login}\n\n${quote(comment.body)}`;
+  } else if (kind === 'review' || kind === 'mention') {
     const review = await (await get(`pulls/${NUMBER}/reviews/${id}`)).json();
     text = reviewText(review, await all(`pulls/${NUMBER}/comments`), APP_LOGIN);
   } else if (kind === 'ci') {
@@ -67,7 +71,7 @@ async function main() {
         ? logText(check.name, await (await get(`actions/jobs/${check.id}/logs`)).text())
         : `# Failed check: ${check.name}\n\nIts log is not on GitHub: ${check.details_url}`,
     ))).join('\n\n');
-  } else throw new Error(`Not a review or a CI key: ${KEY}`);
+  } else throw new Error(`Not a review, comment or CI key: ${KEY}`);
   writeFileSync(OUT, `${text}\n`);
   console.log(`Wrote ${text.split('\n').length} lines for ${KEY}`);
 }

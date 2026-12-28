@@ -1,10 +1,12 @@
 // Reads the state from GitHub, asks decide.js what to do, and does it. Run by .github/workflows/route.yml.
 //   GITHUB_TOKEN  this repository: starting the workers
-//   TARGET_TOKEN  the App's token: the target repositories. It can write to issues only
+//   TARGET_TOKEN  the App's token: the target repositories. It can write to issues and pull requests, not to code
 import { readFileSync } from 'node:fs';
-import { decide, HANDED_OVER, READY } from './decide.js';
+import { decide, HANDED_OVER, mentionsOf, READY } from './decide.js';
 
 const { GITHUB_REPOSITORY: factory, GITHUB_REF_NAME: ref, GITHUB_TOKEN, TARGET_TOKEN, APP_SLUG, DRY_RUN } = process.env;
+// The account that owns this repository is the one people assign, ask for a review and mention: an App cannot be.
+const account = factory.split('/')[0];
 const targets = JSON.parse(readFileSync(new URL('../targets.json', import.meta.url), 'utf8'));
 
 async function api(token, path, { method = 'GET', body } = {}) {
@@ -48,7 +50,8 @@ async function pullsOf(repo) {
   // Only what the App itself opened: agents run the code of these pull requests.
   const ours = open.filter((pull) => pull.user.login === `${APP_SLUG}[bot]` && pull.head.repo?.full_name === repo);
   return Promise.all(ours.map(async (pull) => {
-    const reviews = await all(TARGET_TOKEN, `repos/${repo}/pulls/${pull.number}/reviews`);
+    const [reviews, lineComments, comments] = await Promise.all(
+      ['pulls/#/reviews', 'pulls/#/comments', 'issues/#/comments'].map((path) => all(TARGET_TOKEN, `repos/${repo}/${path.replace('#', pull.number)}`)));
     // A plain comment does not take back an earlier "Request changes". Of the bots, only the factory's own reviewer counts.
     const isOwn = (review) => review.user.login === `${APP_SLUG}[bot]`;
     const decisions = reviews.filter((r) => r.user && (r.user.type !== 'Bot' || isOwn(r)) && ['CHANGES_REQUESTED', 'APPROVED', 'DISMISSED'].includes(r.state));
@@ -57,6 +60,11 @@ async function pullsOf(repo) {
       repo, number: pull.number, body: pull.body, draft: pull.draft, sha: pull.head.sha, created: pull.created_at,
       labels: pull.labels.map((label) => label.name),
       ci: await ciOf(repo, pull.head.sha),
+      asked: pull.requested_reviewers.some(({ login }) => login === account)
+        ? await newestEvent(repo, pull.number, (event) => event.event === 'review_requested' && event.requested_reviewer?.login === account && event.review_requester)
+        : null,
+      mentions: await Promise.all(mentionsOf(account, comments, reviews, lineComments).map(async (mention) => (
+        { ...mention, permission: await permission(TARGET_TOKEN, repo, mention.login) }))),
       reviews: await Promise.all(newest.map(async (review) => ({
         id: review.id, state: review.state, login: review.user.login, own: isOwn(review),
         permission: isOwn(review) ? null : await permission(TARGET_TOKEN, repo, review.user.login),
@@ -72,15 +80,26 @@ async function issuesOf(repo) {
     return {
       repo, number: issue.number, labels, created: issue.created_at,
       author: issue.user ? await permission(TARGET_TOKEN, repo, issue.user.login) : 'none',
-      approval: labels.includes(READY) ? await approvalOf(repo, issue.number) : null,
+      approval: await approvalOf(repo, issue, labels),
     };
   }));
 }
 
-async function approvalOf(repo, number) {
-  const events = await all(TARGET_TOKEN, `repos/${repo}/issues/${number}/events`);
-  const label = events.filter((event) => event.event === 'labeled' && event.label.name === READY).at(-1);
-  return label ? { id: label.id, permission: await permission(TARGET_TOKEN, repo, label.actor.login) } : null;
+/** The newest event that matches, with the permission of the person behind it. `who` returns that person. */
+async function newestEvent(repo, number, who) {
+  const event = (await all(TARGET_TOKEN, `repos/${repo}/issues/${number}/events`)).filter(who).at(-1);
+  return event ? { id: event.id, event: event.event, permission: await permission(TARGET_TOKEN, repo, who(event).login) } : null;
+}
+
+async function approvalOf(repo, issue, labels) {
+  const labelled = labels.includes(READY);
+  const assigned = issue.assignees.some(({ login }) => login === account);
+  if (!labelled && !assigned) return null;
+  // For an assignment, `assigner` is who did it; `actor` can be the one who was assigned.
+  const newest = await newestEvent(repo, issue.number, (event) =>
+    (labelled && event.event === 'labeled' && event.label.name === READY && event.actor)
+    || (assigned && event.event === 'assigned' && event.assignee?.login === account && event.assigner));
+  return newest && { id: newest.id, by: newest.event === 'labeled' ? 'label' : 'assign', permission: newest.permission };
 }
 
 async function runsOf(worker, since) {
@@ -133,13 +152,17 @@ async function start({ worker, repo, number, key, reason, reviewer }) {
 
 const perform = {
   start,
-  async refuse({ repo, item, reason }) {
-    await api(TARGET_TOKEN, `repos/${repo}/issues/${item}/labels/${READY}`, { method: 'DELETE' });
-    await comment(repo, item, `Not started: ${reason}. Fix that, then add \`${READY}\` again.`);
+  async refuse({ repo, item, by, reason }) {
+    if (by === 'label') await api(TARGET_TOKEN, `repos/${repo}/issues/${item}/labels/${READY}`, { method: 'DELETE' });
+    else await api(TARGET_TOKEN, `repos/${repo}/issues/${item}/assignees`, { method: 'DELETE', body: { assignees: [account] } });
+    await comment(repo, item, `Not started: ${reason}. Fix that, then ask again.`);
   },
   async 'hand-over'({ item, repo, number, reason }) {
     await api(TARGET_TOKEN, `repos/${repo}/issues/${item}/labels`, { method: 'POST', body: { labels: [HANDED_OVER] } });
-    await comment(repo, item, `Over to you: Bob has already made two rounds of changes to #${number}, and it needs more (${reason}).`);
+    await comment(repo, item, `Over to you: Bob has already made two rounds of changes to #${number}, and it needs more (${reason}). To have him go on, say what to do in a comment there that mentions @${account}.`);
+  },
+  async 'clear-request'({ repo, number }) {
+    await api(TARGET_TOKEN, `repos/${repo}/pulls/${number}/requested_reviewers`, { method: 'DELETE', body: { reviewers: [account] } });
   },
 };
 

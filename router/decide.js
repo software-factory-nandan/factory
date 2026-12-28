@@ -16,6 +16,23 @@ export function itemOf(body) {
   return match ? Number(match[1]) : null;
 }
 
+/**
+ * What people wrote to the factory's account on a pull request. A line comment counts as the review it belongs to, so
+ * the answer covers all of that review. A review that requests changes is answered anyway.
+ */
+export function mentionsOf(account, comments, reviews, lineComments) {
+  const name = new RegExp(`(?<![\\w@/.-])@${account}(?![\\w/-])`, 'i');
+  const asks = ({ user, body }) =>
+    user && user.type !== 'Bot' && name.test((body ?? '').replace(/```[^]*?(```|(?![^]))|`[^`\n]*`|^ {0,3}>.*$/gm, ''));
+  const inLines = new Set(lineComments.filter(asks).map((comment) => comment.pull_request_review_id));
+  return [
+    ...comments.filter(asks).map(({ id, user }) => ({ key: `comment-${id}`, login: user.login })),
+    ...reviews
+      .filter((review) => review.user && ['COMMENTED', 'APPROVED'].includes(review.state) && (asks(review) || inLines.has(review.id)))
+      .map(({ id, user }) => ({ key: `mention-${id}`, login: user.login })),
+  ];
+}
+
 /** Run names look like "respond owner/repo #12 review-345"; see `run-name` in each worker. */
 export function parseRun({ title, status }) {
   const match = /^(triage|build|review|respond) (\S+) #(\d+) (\S+)$/.exec(title ?? '');
@@ -25,9 +42,12 @@ export function parseRun({ title, status }) {
 /**
  * state = {
  *   targets,
- *   issues: [{ repo, number, labels, author, approval: { id, permission } | null }],
- *             author: the permission of who opened it; approval: the newest ready-to-build label
+ *   issues: [{ repo, number, labels, author, approval | null }],
+ *             author: the permission of who opened it; approval: the newest ready-to-build label or assignment to
+ *             the factory's account, { id, by: 'label' | 'assign', permission }
  *   pulls:  [{ repo, private, number, body, draft, sha, labels, ci: 'pending' | 'passed' | 'failed',
+ *              asked: { id, permission } | null,                  the open request for a review by the factory's account
+ *              mentions: [{ key, login, permission }],            see mentionsOf
  *              reviews: [{ id, state, login, permission, own }] }],             each reviewer's newest decision, people
  *                                                                               first; own: by the factory's reviewer
  *   runs:   [{ title, status }],
@@ -59,15 +79,24 @@ export function decide(state) {
           ? { key: `ci-${pull.sha}`, reason: `failed CI on ${pull.sha}` }
           : null;
 
-    if (repair) {
-      if (on.filter((run) => run.worker === 'respond').length < MAX_REPAIRS) {
-        start('respond', pull.repo, pull.number, repair.key, { reason: repair.reason, ...(repair.reviewer && { reviewer: repair.reviewer }) });
-      } else {
-        const item = itemOf(pull.body);
-        const labels = state.issues.find((issue) => issue.repo === pull.repo && issue.number === item)?.labels ?? [];
-        if (item && !labels.includes(HANDED_OVER)) {
-          actions.push({ do: 'hand-over', item, repo: pull.repo, number: pull.number, reason: repair.reason });
-        }
+    // The limit stops the factory from repairing its own work forever. A person who writes to it can always go on.
+    const repairs = on.filter((run) => run.worker === 'respond' && /^(review|ci)-/.test(run.key)).length;
+    const mention = pull.mentions.find(({ key, permission }) => WRITERS.includes(permission) && !seen('respond', pull.repo, pull.number, key));
+    const asked = WRITERS.includes(pull.asked?.permission) ? `asked-${pull.asked.id}` : null;
+    const answered = asked && seen('review', pull.repo, pull.number, asked);
+    if (answered) actions.push({ do: 'clear-request', repo: pull.repo, number: pull.number }); // so it can be asked again
+
+    if (mention) {
+      start('respond', pull.repo, pull.number, mention.key, { reason: `${mention.key.replace('-', ' ')} by ${mention.login}` });
+    } else if (repair && repairs < MAX_REPAIRS) {
+      start('respond', pull.repo, pull.number, repair.key, { reason: repair.reason, ...(repair.reviewer && { reviewer: repair.reviewer }) });
+    } else if (asked && !answered) {
+      start('review', pull.repo, pull.number, asked);
+    } else if (repair) {
+      const item = itemOf(pull.body);
+      const labels = state.issues.find((issue) => issue.repo === pull.repo && issue.number === item)?.labels ?? [];
+      if (item && !labels.includes(HANDED_OVER)) {
+        actions.push({ do: 'hand-over', item, repo: pull.repo, number: pull.number, reason: repair.reason });
       }
     } else if (!pull.draft && pull.ci !== 'failed' && !on.some((run) => run.worker === 'review')) {
       start('review', pull.repo, pull.number, 'ready');
@@ -78,17 +107,19 @@ export function decide(state) {
   for (const issue of [...state.issues].sort((a, b) => a.number - b.number)) {
     const { repo } = issue;
     if (!targets.has(repo) || isPrivate.has(repo)) continue;
-    if (!issue.labels.includes(READY) || !issue.approval) {
+    if (!issue.approval) {
       // Anyone can open an issue on a public repository, and every run costs Bobcoins.
       if (WRITERS.includes(issue.author) && !seen('triage', repo, issue.number, 'opened')) start('triage', repo, issue.number, 'opened');
       continue;
     }
-    const refuse = (reason) => actions.push({ do: 'refuse', repo, item: issue.number, reason });
+    const { id, by, permission } = issue.approval;
+    const refuse = (reason) => actions.push({ do: 'refuse', repo, item: issue.number, by, reason });
     const mine = runs.filter((run) => run.worker === 'build' && run.repo === repo && run.number === issue.number);
-    const key = `label-${issue.approval.id}`;
+    const key = `${by}-${id}`;
 
-    if (mine.some((run) => run.key === key || run.active)) continue;
-    if (!WRITERS.includes(issue.approval.permission)) refuse('the person who added the label does not have write access');
+    // GitHub's ids only grow. An older label must not start a build because a newer assignment was taken away.
+    if (mine.some((run) => run.active || Number(run.key.split('-')[1]) >= id)) continue;
+    if (!WRITERS.includes(permission)) refuse('the person who asked for it does not have write access');
     else {
       const open = state.pulls.find((pull) => pull.repo === repo && itemOf(pull.body) === issue.number);
       if (open) refuse(`it already has an open pull request: #${open.number}`);
