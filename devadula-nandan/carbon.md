@@ -9,3 +9,6 @@
 - Run `yarn prettier --write <files>` from the repo root after `yarn install` (npx prettier fails: missing prettier-config-carbon).
 - Bug hunting without a full install: `npm install temporal-polyfill` in /tmp/gh-aw/agent, copy a pure `.ts` file as `.mts`, run `node --experimental-strip-types` (Node 24). Good for packages/utilities logic.
 - Bug issues use `.github/ISSUE_TEMPLATE/BUG_REPORT.yaml` sections (Package, Package version, Description, Reproduction/example, Steps to reproduce, Suggested Severity, Project name) and label `type: bug 🐛`.
+- `yarn install --immutable` can stall for 30+ min in the Fetch step (cache stays ~2MB) even with the proxy vars: don't wait for it on small `packages/utilities` fixes. Check logic with temporal-polyfill in /tmp (see above) and say in the PR that jest was not run.
+- Shared `packages/utilities/src/date-picker/primitives/test-utils/temporal-mock.ts` ignores Temporal options like `overflow`: tests of parsing must import from `../../index.js` (real polyfill).
+- Carbon prettier config needs `prettier-config-carbon` (install needed); without it, format by hand (single quotes, 80 cols).
