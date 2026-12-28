@@ -1,25 +1,24 @@
 # factory
 
-IBM Bob as a teammate on GitHub repositories, with [GitHub Agentic Workflows](https://github.github.com/gh-aw/). He works
-on them from here. Read [specs/](specs/README.md) first: they say what this does and why.
+IBM Bob as a teammate on GitHub repositories, on [GitHub Agentic Workflows](https://github.github.com/gh-aw/) (gh-aw).
 
-**Use it**, in a target repository: assign an issue to `software-factory-nandan` to have it built. Mention
-`@software-factory-nandan` or request changes on the pull request to have it changed. Merge it yourself.
+**Use it:** install the App `factory-nandan` on a repository and invite `software-factory-nandan` to it. Then, there:
 
-**It answers within a minute** once the [webhook](webhook/README.md) is set up.
+- open an issue, and Bob labels it and asks for what is missing;
+- assign an issue to `software-factory-nandan`, and Bob opens a draft pull request;
+- ask `software-factory-nandan` for a review, mention it, or request changes on Bob's pull request, and he answers.
 
-**The web client:** <https://software-factory-nandan.github.io/factory/>, or `npm ci && npm run dev` in `site/`. Home shows what needs you, Work shows every item, Targets
-the repositories, Insights the costs and results. See [specs/client.md](specs/client.md).
+People decide what is built and what is merged.
 
-**Look for work now:** `gh workflow run route.yml -R software-factory-nandan/factory`
+| Folder | What is in it |
+| --- | --- |
+| `.github/workflows/` | One Markdown file per workflow, and `shared/` for what they have in common |
+| `web-client/` | The web client (being rebuilt) |
+| `webhook/` | The small function that turns GitHub's events into runs |
+| `specs/` | What the factory does, and why. Read it first |
 
-**Add a repository:** its owner installs the App `factory-nandan` on it and invites `software-factory-nandan` to write. Then use the
-client's Targets page, which shows what is still missing, or add it to `targets.json`.
+**Change a workflow:** edit its `.md`, run `gh aw compile --strict` (v1.4.8), and commit it with its `.lock.yml`.
 
-**Turn a workflow on or off:** the `workflows` list in `targets.json`.
+**Give a workflow an MCP server:** add a file to `.github/workflows/shared/mcp/` and one line to the workflow's `imports`.
 
-**Connect an MCP server or knowledge base:** see [specs/connections.md](specs/connections.md).
-
-**Change a workflow:** edit its `.md`, run `gh aw compile --strict` (v1.4.8) and `npm test`, and commit it with its `.lock.yml`.
-
-Secrets: `BOB_API_KEY`, `FACTORY_APP_PRIVATE_KEY`. Variable: `FACTORY_APP_CLIENT_ID`.
+The first version is on the branch `legacy`.

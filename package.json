@@ -1,1 +1,1 @@
-{ "type": "module", "private": true, "scripts": { "test": "node --test" } }
+{ "type": "module", "private": true, "scripts": { "test": "node --test webhook/worker.test.js" } }

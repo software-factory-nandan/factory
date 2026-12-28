@@ -5,3 +5,6 @@ workers_dev = true
 
 [vars]
 FACTORY = "software-factory-nandan/factory"
+ACCOUNT = "software-factory-nandan" # people assign and mention this account
+APP = "factory-nandan[bot]" # what the App's own work is signed with
+ALLOWED_OWNERS = "devadula-nandan software-factory-nandan" # whose repositories may use the factory

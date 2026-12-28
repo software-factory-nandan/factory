@@ -7,5 +7,4 @@ network:
   allowed: [mcp.context7.com]
 ---
 
-**Context7** has current documentation of public code libraries. Use it when the work depends on how a library behaves and
-the target's own code does not show it. Ask about the version that the target uses.
+**Context7** has current documentation of public libraries. Use it when the work depends on how a library behaves.
