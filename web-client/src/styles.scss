@@ -1,0 +1,331 @@
+// Carbon v12: the page white (g10 layers) or g100 when dark, in a g100 frame. Nothing here restyles a Carbon component:
+// these rules lay out the shell and the pages and draw the canvas. Changes to Carbon itself live in carbon-overrides.scss.
+@use '@carbon/react';
+@use '@carbon-labs/react-cascade/scss/cascade'; // Carbon Labs' Cascade, for the cards in a page's main area
+@use '@carbon/react/scss/themes';
+@use '@carbon/react/scss/theme';
+@use '@carbon/react/scss/spacing' as *;
+@use '@carbon/react/scss/type';
+@use '@carbon/react/scss/motion' as *;
+@use '@carbon/react/scss/border-radius' as *;
+@use '@carbon/react/scss/colors';
+
+@include type.type-classes;
+
+// The theme setting marks the page white or g100 (lib/hooks.ts); before it does, the operating system decides. The
+// canvas's step tints follow the theme of the element they sit in.
+@mixin light { @include theme.theme(themes.$white); }
+@mixin dark { @include theme.theme(themes.$g100); }
+:root { @include light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='white']) { @include dark; } }
+:root[data-theme='g100'] { @include dark; }
+:root, .cds--white { --step-tint: 18%; --step-line: 55%; }
+.cds--g100 { --step-tint: 16%; --step-line: 45%; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='white']) { --step-tint: 16%; --step-line: 45%; } }
+:root[data-theme='g100'] { --step-tint: 16%; --step-line: 45%; }
+body { background: var(--cds-background); }
+// Presence (ui/parts.tsx) wraps a modal only to hear its fade end: no part in the layout.
+.presence { display: contents; }
+
+// ---------- shell (app/Shell.tsx): the frame, the navigation column, the workspace ----------
+$nav-col: 258px;
+.app-frame { position: fixed; inset: 0; overflow: hidden; background: var(--cds-background); color: var(--cds-text-primary); }
+.app-brand { display: flex; align-items: center; min-inline-size: 0; }
+.app-logo { flex: none; margin-inline-end: 10px; fill: currentColor; }
+.app-nav__count {
+  @include type.type-style('label-01');
+  margin-inline-start: auto; padding: 0 $spacing-02; border-radius: $border-radius-04;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cds-text-helper) 40%, transparent);
+}
+.app-nav__foot { position: fixed; z-index: 8000; inset-block-end: $spacing-03; inset-inline-start: $spacing-03; display: flex; }
+.app-bell { position: relative; display: inline-flex; }
+.app-bell__dot {
+  position: absolute; inset-block-start: 0; inset-inline-end: 1px; inline-size: 6px; block-size: 6px; border-radius: 50%;
+  background: var(--cds-support-error); box-shadow: 0 0 0 2px var(--cds-background);
+}
+.app-pop__body { padding: $spacing-05; outline: none; min-inline-size: 14rem; }
+.app-pop__empty { color: var(--cds-text-secondary); }
+.app-notif {
+  display: flex; flex-direction: column; gap: $spacing-01; width: 100%; text-align: start;
+  padding: $spacing-03 $spacing-04; border: none; border-radius: 4px; cursor: pointer;
+  background: var(--cds-layer); color: var(--cds-text-primary);
+  &:hover { background: var(--cds-layer-hover); }
+}
+.app-notif__title { @include type.type-style('body-compact-01'); font-weight: 600; }
+.app-notif__meta { @include type.type-style('label-01'); color: var(--cds-text-secondary); }
+// The workspace: the page's own rounded surface (the frame's inset and corners are in carbon-overrides.scss). Without
+// the overrides it sits right of the column, under the header.
+.app-workspace {
+  --workspace-fill: var(--cds-background);
+  position: absolute; inset: 3rem 0 0 16rem; overflow: hidden;
+  background: var(--workspace-fill); color: var(--cds-text-primary);
+}
+
+// ---------- sign-in ----------
+// The illustration fills the page; the panel takes the right 6 of 16 columns (at least 25rem). On a phone the
+// illustration is a band across the top and the panel a sheet below it.
+.sign-in { position: relative; min-block-size: 100dvh; overflow: hidden; background: var(--cds-background); }
+.sign-in__art { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: left center; } // the station stays in view
+.sign-in__panel {
+  position: absolute; inset-block: $spacing-05; inset-inline-end: $spacing-05; inset-inline-start: min(62.5%, calc(100% - 25rem - #{$spacing-05}));
+  display: flex; flex-direction: column; padding: $spacing-10 $spacing-09 $spacing-08; border: 1px solid var(--cds-border-subtle-01); border-radius: $border-radius-16;
+  background: var(--cds-background); color: var(--cds-text-primary); box-shadow: 0 2px 24px rgb(0 0 0 / 12%);
+}
+.sign-in__content { flex: 1; display: flex; flex-direction: column; }
+.sign-in__brand { display: flex; align-items: center; b { font-weight: 600; } }
+.sign-in__body { display: grid; gap: $spacing-05; margin-block-start: $spacing-12; }
+.sign-in__lede { color: var(--cds-text-secondary); max-inline-size: 30rem; }
+@media (max-width: 41.98rem) {
+  .sign-in__art { block-size: max(44dvh, 17.5rem); }
+  .sign-in__panel {
+    position: relative; inset: auto; margin-block-start: calc(max(44dvh, 17.5rem) - #{$spacing-06});
+    min-block-size: calc(100dvh - max(44dvh, 17.5rem) + #{$spacing-06});
+    padding: $spacing-07 $spacing-06; border-end-start-radius: 0; border-end-end-radius: 0;
+  }
+  .sign-in__body { margin-block-start: $spacing-07; }
+}
+
+// ---------- pages ----------
+// A page fades in on entrance (Carbon's moderate-01, productive entrance).
+@keyframes page-in { from { opacity: 0; } }
+.page { min-block-size: 100cqb; animation: page-in $duration-moderate-01 motion(entrance, productive); }
+@media (prefers-reduced-motion: reduce) { .page { animation: none; } }
+// A page that fills the workspace: its header, then one part taking the rest (a table, the panes, a list and detail).
+.page--fill { block-size: 100cqb; display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
+// Its own stacking context (isolation), so nothing in it (a snippet's copy button, z-index 10) rises over the pinned
+// page header.
+.page-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: $spacing-05; align-content: start; padding: $spacing-06 $spacing-05 $spacing-05; isolation: isolate; }
+.page--fill > .page-body { min-block-size: 0; align-content: stretch; grid-template-rows: minmax(0, 1fr); }
+.page--fill > .page-body > .cds--inline-notification { align-self: start; }
+// A page whose one part is as tall as its content but no taller than the workspace (a list table): it shrinks to fit.
+.page--fit { block-size: 100cqb; display: flex; flex-direction: column; }
+.page--fit > .page-body { flex: 0 1 auto; min-block-size: 0; display: flex; flex-direction: column; }
+.page-state { padding: $spacing-06 $spacing-05; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); gap: $spacing-05; align-items: stretch; }
+.card-skeleton__title { display: grid; inline-size: 100%; grid-template-rows: 1rem 1.375rem 1rem 1rem; gap: $spacing-01; align-items: center; }
+.card-skeleton__toggle { inline-size: 2rem; block-size: 1rem; }
+.toolbar { display: flex; align-items: center; gap: $spacing-05; }
+.toolbar__search { flex: 0 1 24rem; }
+// The first of the controls at the toolbar's end.
+.toolbar > .toolbar__end { margin-inline-start: auto; }
+// Runs' status filter keeps one width, wide enough for its longest option, whichever is picked.
+.toolbar__status { inline-size: 10rem; }
+.list-table__toolbar { flex: none; margin-block-end: $spacing-05; }
+// Two things at either end of a row.
+.ends { display: flex; align-items: center; justify-content: space-between; gap: $spacing-05; inline-size: 100%; }
+.one-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.secondary { color: var(--cds-text-secondary); }
+
+// ---------- empty states (ui/EmptyState.tsx): Carbon's Empty State pattern, its recipe's styles ----------
+.cds--empty-state { display: flex; flex-direction: column; align-items: flex-start; inline-size: fit-content; max-inline-size: 22.75rem; min-inline-size: 10.375rem; }
+.cds--empty-state__illustration--md { flex-shrink: 0; inline-size: 5rem; block-size: 5rem; margin-block-end: $spacing-05; }
+.cds--empty-state__illustration--sm { flex-shrink: 0; inline-size: 4rem; block-size: 4rem; margin-block-end: $spacing-04; }
+.cds--empty-state__content { display: flex; flex-direction: column; align-items: flex-start; gap: $spacing-03; }
+.cds--empty-state__heading--md { @include type.type-style('productive-heading-03'); margin-block: 0; color: var(--cds-text-primary); }
+.cds--empty-state__heading--sm { @include type.type-style('heading-compact-01'); margin-block: 0; color: var(--cds-text-primary); }
+.cds--empty-state__subtitle { @include type.type-style('body-compact-01'); margin-block: 0; color: var(--cds-text-secondary); }
+.cds--empty-state__actions { display: flex; flex-wrap: wrap; align-items: center; gap: $spacing-03; margin-block-start: $spacing-03; }
+.cds--empty-state__action { margin-block: 0; }
+// Where one sits: centred in a page, table or pane (Carbon's "centre" placement); at the start in a card or panel.
+.empty-wrap { display: flex; justify-content: center; padding: $spacing-09 $spacing-05; }
+.empty-wrap--fill { block-size: 100%; align-items: center; }
+
+// Full-page errors (Carbon's FullPageError) fill the workspace; their links stack like the story's.
+.error-page { block-size: 100cqb; }
+.error-page__links { display: flex; flex-direction: column; align-items: flex-start; gap: $spacing-03; }
+
+// ---------- overview ----------
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: $spacing-05; }
+.stat__n { @include type.type-style('fluid-heading-05', true); margin-block-start: $spacing-03; }
+.stat__help { @include type.type-style('label-01'); margin-block-start: $spacing-02; color: var(--cds-text-secondary); }
+.overview__lower { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: $spacing-05; min-block-size: 0; }
+// The charts' slot: the card (or its skeleton) takes the slot's height.
+.overview__charts { display: flex; min-block-size: 0; min-inline-size: 0; }
+.overview__charts > * { flex: 1 1 auto; min-inline-size: 0; }
+// The skeleton title sits where Card.Title does (Carbon: margin-block spacing-05).
+.overview-charts__skeleton-title { display: grid; inline-size: 100%; margin-block: $spacing-05; }
+.overview-charts__skeleton-chart { flex: 1 1 auto; inline-size: auto; block-size: auto; min-block-size: 16rem; }
+.feed__avatar-skeleton { inline-size: $spacing-06; block-size: $spacing-06; }
+// The overview fits the workspace: the counts keep their height, and the charts and the
+// activity take the rest. Under 20rem the page scrolls instead; so does a one-column workspace (below).
+.overview { block-size: 100cqb; display: flex; flex-direction: column; }
+.overview > .page-body { flex: 1 1 auto; min-block-size: 0; grid-template-rows: auto minmax(20rem, 1fr); }
+// The charts' carousel: the slides side by side, one at a time in view, snapping as the arrows or a swipe scroll them.
+.overview-charts__track {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 100%; flex: 1 1 auto; min-inline-size: 0;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+  scroll-behavior: smooth;
+}
+.overview-charts__slide { display: flex; min-inline-size: 0; scroll-snap-align: start; }
+@media (prefers-reduced-motion: reduce) { .overview-charts__track { scroll-behavior: auto; } }
+.chart { inline-size: 100%; block-size: 100%; min-block-size: 16rem; }
+// A legend the app draws under a chart whose own legend cannot name what it should (the Sankey's outcomes), in the
+// look of ECharts' legends: 16px rounded swatches, 12px secondary text.
+.chart-with-legend { display: flex; flex-direction: column; gap: $spacing-03; inline-size: 100%; min-inline-size: 0; }
+.chart-with-legend > .chart { flex: 1 1 auto; min-block-size: 14rem; }
+.chart-legend {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: $spacing-02 $spacing-04;
+  font-size: 0.75rem; line-height: 1rem; color: var(--cds-text-secondary);
+}
+.chart-legend li { display: flex; align-items: center; gap: 5px; }
+.chart-legend span { inline-size: 1rem; block-size: 1rem; border-radius: 2px; }
+.overview .feed { display: flex; flex-direction: column; min-block-size: 0; }
+.overview .feed__scroll { flex: 1 1 auto; min-block-size: 0; }
+.feed { min-inline-size: 0; }
+.feed__filters { flex: none; inline-size: auto; align-self: start; margin-block-end: $spacing-05; }
+.feed__list { display: grid; gap: $spacing-06; }
+.feed__item { display: grid; grid-template-columns: $spacing-06 minmax(0, 1fr); gap: $spacing-04; }
+.feed__text { display: grid; gap: $spacing-02; min-inline-size: 0; }
+.feed__what { @include type.type-style('body-compact-01'); }
+.feed__meta { @include type.type-style('label-01'); display: flex; align-items: center; gap: $spacing-04; color: var(--cds-text-secondary); }
+
+// ---------- decisions: a list beside the selected task ----------
+.decisions { block-size: 100cqb; display: grid; grid-template-columns: 22rem minmax(0, 1fr); }
+// The list column: its heading and switcher stay put; the list scrolls under them.
+.decisions__list { display: flex; flex-direction: column; min-block-size: 0; border-inline-end: 1px solid var(--cds-border-subtle-01); }
+.decisions__head { flex: none; display: flex; flex-direction: column; gap: $spacing-05; padding: $spacing-06 $spacing-05 $spacing-05; }
+// Scrolling areas are Carbon's ScrollGradient: its root takes the area's place in the
+// layout, and the area's own layout goes on the element inside it.
+.decisions__scroll { flex: 1 1 auto; min-block-size: 0; }
+.decisions__scroll-items { display: flex; flex-direction: column; gap: $spacing-05; padding: 0 $spacing-05 $spacing-06; }
+.decisions__title { @include type.type-style('heading-04'); }
+.decisions__item { display: grid; gap: $spacing-01; min-inline-size: 0; }
+.decisions__item-title { @include type.type-style('heading-compact-01'); }
+.decisions__item .secondary { @include type.type-style('label-01'); }
+.decisions__detail { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-block-size: 0; }
+.decisions__none { grid-template-rows: minmax(0, 1fr); place-items: center; padding-inline: $spacing-05; }
+.decisions__body { min-block-size: 0; }
+// The task's header: when it was raised, its kind at the row's end.
+.decisions__meta { display: flex; align-items: center; justify-content: space-between; gap: $spacing-05; }
+.decisions__body-content { display: grid; gap: $spacing-06; align-content: start; padding: $spacing-06 $spacing-05; }
+.decision-bar { display: grid; gap: $spacing-03; padding: $spacing-05; border-block-start: 1px solid var(--cds-border-subtle-01); }
+.decision-bar__row { display: flex; align-items: center; gap: $spacing-03; }
+.decision-bar__row > .cds--form-item { flex: 1; }
+// A narrow workspace shows one side at a time: the list at /decisions (with the empty state under it when nothing is
+// listed), the task alone at /decisions/<task>, with a back button before its breadcrumb.
+.decisions .decisions__back { display: none; }
+@container workspace (max-width: 40rem) {
+  .page.decisions { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .decisions__list { border-inline-end: 0; }
+  .decisions:not(.decisions--task) > .decisions__detail:not(.decisions__none) { display: none; }
+  .page.decisions:not(.decisions--task):has(> .decisions__none) { grid-template-rows: auto minmax(0, 1fr); }
+  .decisions--task > .decisions__list { display: none; }
+  .decisions .decisions__back { display: flex; }
+  .decisions__none { justify-items: start; }
+}
+
+.decisions__tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: $spacing-02; }
+
+// ---------- workflows ----------
+.card-picture { block-size: 7rem; margin-block-end: $spacing-05; overflow: hidden; border-radius: $border-radius-04; background: var(--cds-background); }
+.card-picture .canvas--still { --xy-background-color: var(--cds-background); }
+.card-meta { display: flex; align-items: center; justify-content: space-between; gap: $spacing-05; }
+.card-title-link { color: inherit; text-decoration: none; }
+.card-title-link:hover { text-decoration: underline; }
+// ---------- a run ----------
+.run__graph { position: relative; display: grid; min-block-size: 0; }
+.run__graph > .canvas { grid-area: 1 / 1; }
+// The run's status among the tab bar's tags: spaced and centred like the tags Carbon places beside it.
+.run__status { display: inline-flex; align-items: center; margin-inline-end: $spacing-05; white-space: nowrap; }
+.run__legend {
+  position: absolute; z-index: 2; inset-block-start: $spacing-05; inset-inline-end: $spacing-05; max-inline-size: calc(100% - #{2 * $spacing-05});
+  display: flex; flex-wrap: wrap; justify-content: end; align-items: center; gap: $spacing-03 $spacing-05;
+  padding: $spacing-03 $spacing-05; border-radius: $border-radius-max; background: var(--cds-layer-01); box-shadow: inset 0 0 0 1px var(--cds-border-subtle-01);
+}
+
+.run__jobs { display: grid; grid-template-columns: minmax(0, 10fr) minmax(0, 6fr); gap: $spacing-05; align-items: start; }
+.run__job { display: inline-flex; align-items: center; gap: $spacing-05; margin-inline-end: $spacing-05; }
+.graph__note { position: absolute; z-index: 2; inset: $spacing-05 auto auto $spacing-05; inline-size: min(32rem, 60%); }
+
+// ---------- text ----------
+.plain-list { display: grid; gap: $spacing-03; }
+// Bob's Markdown (components/Markdown.tsx).
+.markdown {
+  @include type.type-style('body-01');
+  display: grid; gap: $spacing-05; max-inline-size: 48rem; overflow-wrap: anywhere;
+  h2 { @include type.type-style('heading-compact-01'); }
+  ul { display: grid; gap: $spacing-03; padding-inline-start: $spacing-05; list-style: disc; }
+  li.markdown__check { display: flex; gap: $spacing-03; margin-inline-start: -$spacing-05; }
+  code { @include type.type-style('code-02'); padding: 0 $spacing-02; border-radius: $border-radius-04; background: var(--cds-layer-accent); }
+  strong { font-weight: 600; }
+}
+
+// ---------- canvas ----------
+// Until its first view is set (canvas/Canvas.tsx → FirstView) the steps are laid out but transparent, so they never
+// flash at React Flow's default view first. (Not visibility: React Flow sets each measured node visible inline.)
+.canvas--placing .react-flow__viewport { opacity: 0; }
+.canvas {
+  min-inline-size: 0; min-block-size: 0;
+  --xy-background-color: transparent; // the workspace's own fill, in both themes
+  --xy-edge-stroke: var(--cds-border-strong-01);
+  --xy-edge-stroke-width: 1.5;
+  --xy-edge-stroke-selected: var(--cds-focus);
+  --xy-connectionline-stroke: var(--cds-focus);
+  --xy-connectionline-stroke-width: 1.5;
+}
+// The zoom bar: a pill on the layer, its buttons Carbon's ghost icon buttons.
+.canvas-zoom {
+  display: flex; align-items: center; gap: $spacing-01; padding: $spacing-02;
+  border-radius: 999px; background-color: var(--cds-layer-01); box-shadow: 0 0 0 1px var(--cds-border-subtle-01);
+}
+.canvas-zoom__value { @include type.type-style('label-01'); min-inline-size: 3rem; text-align: center; color: var(--cds-text-secondary); font-variant-numeric: tabular-nums; }
+// A still picture fills a card's media and takes no pointer events: the card's title and buttons do.
+.canvas--still { block-size: 100%; pointer-events: none; --xy-background-color: var(--cds-layer-01); }
+.canvas .react-flow__edge.selected .react-flow__edge-path { stroke: var(--cds-focus); stroke-width: 2; }
+// A step's ends are where its lines attach, not something to grab.
+.canvas .react-flow__handle { opacity: 0; min-inline-size: 0; min-block-size: 0; inline-size: 1px; block-size: 1px; pointer-events: none; }
+
+// A step: a card tinted with its category's Carbon tag hue, mixed into the layer (--step-tint and --step-line per
+// theme, above). The icon chip is the tag's background, the icon the tag's colour.
+$categories: (trigger: blue, context: teal, agent: purple, logic: cyan, action: green);
+.step {
+  --step-hue: var(--cds-border-strong-01); --step-ink: var(--cds-text-secondary); --step-chip: var(--cds-layer-accent-01);
+  --step-fill: color-mix(in srgb, var(--step-hue) var(--step-tint), var(--cds-layer-01));
+  --step-edge: color-mix(in srgb, var(--step-hue) var(--step-line), var(--cds-layer-01));
+  position: relative; inline-size: 15rem; border-radius: $border-radius-08;
+  background: var(--step-fill); border: 1px solid var(--step-edge); color: var(--cds-text-primary);
+}
+@each $category, $hue in $categories {
+  .step--#{$category} { --step-hue: var(--cds-tag-border-#{$hue}); --step-ink: var(--cds-tag-color-#{$hue}); --step-chip: var(--cds-tag-background-#{$hue}); }
+}
+.react-flow__node.selectable:hover .step { border-color: var(--step-hue); }
+.step.step--selected { border-color: var(--cds-focus); box-shadow: 0 0 0 1px var(--cds-focus); }
+.step__head { position: relative; box-sizing: border-box; block-size: $spacing-09 + $spacing-03; display: flex; align-items: center; gap: $spacing-04; padding-inline: $spacing-04; }
+.step__icon { flex: none; inline-size: $spacing-07; block-size: $spacing-07; display: grid; place-items: center; border-radius: $border-radius-04; color: var(--step-ink); background: var(--step-chip); }
+.step__text { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; }
+.step__title { @include type.type-style('heading-compact-01'); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step__type { @include type.type-style('label-01'); color: var(--cds-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step__ai { position: absolute; inset-block-start: $spacing-04; inset-inline-end: $spacing-04; line-height: 0; }
+.step--agent .step__head { padding-inline-end: $spacing-08; }
+.step__status { padding: 0 $spacing-04 $spacing-03; }
+.step__lines {
+  @include type.type-style('label-01');
+  border-block-start: 1px solid var(--step-edge); padding: $spacing-02 $spacing-04; color: var(--cds-text-secondary);
+  li { block-size: $spacing-06; display: flex; align-items: center; }
+}
+// On a run: states that need attention recolour the border, skipped steps fade, and a step that starts running
+// pulses once.
+.step--running { --step-pulse: var(--cds-interactive); border-color: var(--cds-interactive); }
+.step--failed { border-color: var(--cds-support-error); }
+.step--skipped { opacity: 0.45; }
+@keyframes step-pulse { from { box-shadow: 0 0 0 0 var(--step-pulse); } to { box-shadow: 0 0 0 $spacing-05 transparent; } }
+.step--running { animation: step-pulse $duration-slow-01 motion(entrance, expressive); }
+@media (prefers-reduced-motion: reduce) { .step--running { animation: none; } }
+// ---------- the workspace's width ----------
+// Pages answer to the room the workspace has (the window less the navigation and any side panel), not the window's:
+// a page that fills it is 100cqb tall (its scroller's content is as tall as the page, for its scroll gradient).
+.app-workspace { container: workspace / size; }
+@container workspace (max-width: 60rem) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .decisions { grid-template-columns: 18rem minmax(0, 1fr); }
+}
+@container workspace (max-width: 44rem) {
+  .run__jobs { grid-template-columns: minmax(0, 1fr); }
+  .overview__lower { grid-template-columns: minmax(0, 1fr); }
+  .overview { block-size: auto; min-block-size: 100cqb; }
+  .overview > .page-body { grid-template-rows: none; }
+  // A toolbar of filters (Runs' status and workflow) wraps: the search on a row of its own, the filters sharing the next.
+  .toolbar:has(> .cds--dropdown__wrapper) { flex-wrap: wrap; row-gap: $spacing-03; }
+  .toolbar:has(> .cds--dropdown__wrapper) > .toolbar__search { flex-basis: 100%; }
+  .toolbar > .cds--dropdown__wrapper { flex: 1 1 0; min-inline-size: 0; margin-inline-start: 0; }
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="70 55 320 320">
+  <style>.m{fill:#161616;stroke:#161616}@media (prefers-color-scheme:dark){.m{fill:#f4f4f4;stroke:#f4f4f4}}</style>
+  <path class="m" stroke="none" fill-rule="evenodd" d="M86 135h40v105h32l72-44v40l72-44v40l72-44v172H86ZM120 286h38v40h-38Zm90 0h40v40h-40Zm92 0h40v40h-40Z"/>
+  <g class="m" transform="translate(286 118)">
+    <circle r="29" fill="none" stroke-width="26"/>
+    <path stroke="none" d="M-11-57h22v22h-22Z" transform="rotate(0)"/><path stroke="none" d="M-11-57h22v22h-22Z" transform="rotate(45)"/><path stroke="none" d="M-11-57h22v22h-22Z" transform="rotate(90)"/><path stroke="none" d="M-11-57h22v22h-22Z" transform="rotate(135)"/><path stroke="none" d="M-11-57h22v22h-22Z" transform="rotate(180)"/><path stroke="none" d="M-11-57h22v22h-22Z" transform="rotate(225)"/><path stroke="none" d="M-11-57h22v22h-22Z" transform="rotate(270)"/><path stroke="none" d="M-11-57h22v22h-22Z" transform="rotate(315)"/>
+  </g>
+</svg>

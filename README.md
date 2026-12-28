@@ -13,9 +13,12 @@ People decide what is built and what is merged.
 | Folder | What is in it |
 | --- | --- |
 | `.github/workflows/` | One Markdown file per workflow, and `shared/` for what they have in common |
-| `web-client/` | The web client (being rebuilt) |
+| `web-client/` | The web client: a static page that reads and starts the factory through GitHub's API |
 | `webhook/` | The small function that turns GitHub's events into runs |
 | `specs/` | What the factory does, and why. Read it first |
+
+**Open the web client on your computer:** `cd web-client && npm ci && npm run dev`, then sign in with a GitHub token of the account
+for this repository only, with Actions: read and write.
 
 **Change a workflow:** edit its `.md`, run `gh aw compile --strict` (v1.4.8), and commit it with its `.lock.yml`.
 

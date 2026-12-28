@@ -25,6 +25,8 @@ flowchart LR
 
 Each can also be started by hand, with the repository and number.
 
+The web client has its own spec: [web-client.md](web-client.md).
+
 ## Rules
 
 1. **Do it as gh-aw documents it.** Before writing code, look for what gh-aw has. A deviation is listed below, with its reason.

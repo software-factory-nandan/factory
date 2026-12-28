@@ -1,0 +1,690 @@
+// Every change to Carbon's own look, in one place: the Carbon Labs v12 look on @carbon/react 2.0 beta. Delete
+// this file and the app is default Carbon: overrides.ts loads it only if it exists. styles.scss lays out the app's own
+// elements and draws the canvas; it changes no Carbon component. Values were measured from the Labs v12 kit's rendered
+// components and read from its source (packages/react/src/v12, packages/v12-styles).
+@use '@carbon/react/scss/motion' as *;
+@use '@carbon/react/scss/breakpoint' as *;
+
+// ============================================================================================
+// 1. Theme: Carbon's own neutral tokens (white and g10 light, g100 dark), unchanged. Only the kit's
+//    surface tokens (v12-styles/_surface.scss), which Carbon lacks, are added, from Carbon's grey palette.
+// ============================================================================================
+:root,
+.cds--white,
+.cds--g10 {
+  --cds-surface: #f4f4f4;                 // gray 10: g10's background, the quiet fill
+  --cds-surface-rule: #e0e0e0;            // gray 20
+  --cds-surface-raised: #e8e8e8;          // gray 10 hover
+  --cds-surface-field: #ffffff;
+  --cds-surface-code: #e8e8e8;            // gray 10 hover
+  --cds-surface-secondary: #e0e0e0;       // gray 20
+  --cds-surface-secondary-hover: #d1d1d1; // gray 20 hover
+}
+
+.cds--g100 {
+  --cds-notification-action-hover: #ffffff;
+
+  --cds-surface: #262626;                 // gray 90: g100's layer 01
+  --cds-surface-rule: #393939;            // gray 80
+  --cds-surface-raised: #333333;          // gray 90 hover
+  --cds-surface-field: #393939;           // gray 80: g100's layer 02
+  --cds-surface-code: #161616;            // gray 100
+  --cds-surface-secondary: #393939;       // gray 80
+  --cds-surface-secondary-hover: #474747; // gray 80 hover
+}
+
+// Focus is Carbon's own everywhere: the inset focus border on buttons, the 2px focus outline on clickable cards.
+// A scrollable region the browser makes focusable (the side panel's content, the charts' track) has no focus style of
+// its own: it takes Carbon's ring, not the browser's. No specificity, so every component's own focus style still wins.
+// On the region's outer edge: inside it, the scrolled content (positioned fields, tags, the chart) painted over it.
+:where(:focus-visible) { outline: 2px solid var(--cds-focus); outline-offset: 0; }
+// The side panel's content sits under its header and inside its rounded frame, which hide that edge: the panel shows it.
+.cds--side-panel__inner-content:focus-visible { outline: 0; }
+.cds--side-panel:has(> .cds--side-panel__inner-content:focus-visible) { outline: 2px solid var(--cds-focus); }
+
+// ============================================================================================
+// 2. Buttons: Carbon v12's own shape, padding and icon placement. The kit outlines the tertiary in the text colour;
+//    Carbon's 1px border stays, as its focus state draws on it.
+// ============================================================================================
+// The secondary button is Carbon's own.
+.cds--btn--tertiary,
+.cds--btn--danger--tertiary {
+  border-color: currentColor;
+  &:hover { border-color: currentColor; }
+}
+.cds--btn--tertiary {
+  color: var(--cds-text-primary);
+  &:hover { background-color: var(--cds-layer-hover-01); color: var(--cds-text-primary); }
+  .cds--btn__icon, .cds--btn__icon path { fill: var(--cds-text-primary); }
+}
+
+// The footers below hold a row of buttons, not Carbon's full-bleed set: each button is Carbon v12's own standalone
+// one (its padding, its label and icon centred, the icon after the label at its size's gap), not a set's (the label
+// at the start with a 16px inset, the icon in the corner).
+.cds--modal-footer, .cds--dialog-footer, .cds--tearsheet__footer .cds--btn-set, .cds--side-panel__actions-container {
+  --cds-button-justify-content: initial; --cds-button-text-align: initial; --cds-button-padding-inline: initial; --cds-button-icon-align-self: initial;
+}
+// Nor the set's 1px separators between touching buttons (and the first button inheriting the footer's rule line):
+// on separate pills they showed as a dark crescent and a light arc. The focus ring, also a shadow, stays Carbon's.
+:is(.cds--modal-footer, .cds--dialog-footer, .cds--tearsheet__footer .cds--btn-set, .cds--side-panel__actions-container) .cds--btn:not(:focus) { box-shadow: none; }
+// An enabled ghost icon button's icon is the primary icon colour; a disabled one's keeps Carbon's disabled colour.
+.cds--btn--icon-only.cds--btn--ghost:not(:disabled) :is(.cds--btn__icon, svg) { fill: var(--cds-icon-primary); }
+// ============================================================================================
+// 3. Fields: Carbon v12's own (TextInput, PasswordInput, Select, Dropdown, NumberInput, Search), except that
+//    @carbon/styles 2.0 beta has not yet given TextArea the v12 field look. TextArea takes TextInput's, copied as is.
+// ============================================================================================
+// TextInput's v12 field (components/text-input): 4px corners and a 1px border that runs from the subtle border to
+// the strong one over its last 4px, drawn as a border-box gradient under the field's padding-box fill.
+.cds--text-area {
+  border: 1px solid transparent;
+  border-radius: 4px; // $border-radius-04
+  background:
+    linear-gradient(var(--cds-field), var(--cds-field)) padding-box,
+    linear-gradient(to bottom, var(--cds-border-subtle) calc(100% - 4px), var(--cds-border-strong) 100%) border-box;
+}
+// Read-only: square, as v12's read-only TextInput (Carbon's own rule already clears the fill).
+.cds--text-area__wrapper--readonly .cds--text-area { border-radius: 0; }
+// With an AI label: TextInput's v12 AI field, the aura over the fill and the border in the AI colours.
+.cds--text-area__wrapper--decorator .cds--text-area:has(~ .cds--text-area__inner-wrapper--decorator .cds--ai-label):not(:has(~ .cds--text-area__inner-wrapper--decorator .cds--ai-label--revert)),
+.cds--text-area__wrapper--slug .cds--text-area:has(~ .cds--ai-label):not(:has(~ .cds--ai-label--revert)) {
+  background:
+    linear-gradient(0deg, var(--cds-ai-aura-start-sm) 0%, 15%, var(--cds-ai-aura-end) 50%, transparent 100%) padding-box,
+    linear-gradient(var(--cds-field), var(--cds-field)) padding-box,
+    linear-gradient(to bottom, var(--cds-ai-border-start) calc(100% - 4px), var(--cds-ai-border-strong) 100%) border-box;
+  border-block-end-color: transparent;
+}
+
+// ============================================================================================
+// 4. Selection controls (the content switcher and selectable tiles; checkbox, radio and toggle are Carbon's)
+// ============================================================================================
+// Checkbox, radio button and toggle: none; Carbon v12's own.
+
+// Content switcher: a track on the quiet surface, a 4px-cornered selector in the inverse fill.
+.cds--content-switcher {
+  gap: 0; padding: 4px; block-size: auto; border-radius: 8px; outline: 0; background-color: var(--cds-surface);
+  &.cds--content-switcher--sm { padding: 4px; }
+}
+// On the dark workspace (itself the quiet fill, section 11) the track takes the layer above it, as cards and fields do.
+.app-workspace.cds--g100 .cds--content-switcher { background-color: var(--cds-layer); }
+.cds--content-switcher-btn {
+  block-size: 32px; border: 0; border-radius: 4px; background-color: transparent; color: var(--cds-text-secondary); box-shadow: none;
+  white-space: nowrap; flex: 1 1 0; inline-size: auto; min-inline-size: max-content; outline-offset: -2px;
+  &::before, &::after { display: none; }
+  &:hover { background-color: var(--cds-layer-hover-01); color: var(--cds-text-primary); }
+}
+.cds--content-switcher:not(.cds--content-switcher--icon-only) .cds--content-switcher-btn.cds--content-switcher-btn { border: 0; box-shadow: none; }
+.cds--content-switcher--sm .cds--content-switcher-btn { block-size: 24px; }
+// A switch with an icon beside its label: the icon leads, 8px before the text, in the label's colour.
+.cds--content-switcher__label:has(> svg) { display: inline-flex; align-items: center; gap: 8px; svg { flex: none; fill: currentColor; } }
+// In a popover or a side panel (itself on the quiet surface), the track takes the next grey up so it still reads as a
+// track, not a loose 4px inset around the segments.
+:is(.cds--popover-content, .cds--side-panel) .cds--content-switcher { background-color: var(--cds-surface-raised); }
+// Selected, hovered or not, in any position (the middle one otherwise took the plain hover fill under its inverse label).
+.cds--content-switcher-btn.cds--content-switcher--selected,
+.cds--content-switcher-btn.cds--content-switcher--selected:hover,
+.cds--content-switcher-btn.cds--content-switcher--selected:first-child,
+.cds--content-switcher-btn.cds--content-switcher--selected:last-child {
+  border: 0; background-color: var(--cds-layer-selected-inverse); color: var(--cds-text-inverse); box-shadow: none;
+}
+
+// Radio and selectable tiles: Carbon's layer, 8px corners; chosen, a 2px ring in the text colour.
+.cds--tile--selectable, .cds--tile--radio { border: 0; border-radius: 8px; }
+.cds--tile--is-selected { outline: 2px solid var(--cds-text-primary); outline-offset: -2px; }
+
+// ============================================================================================
+// 5. Containers
+// ============================================================================================
+// A vertical stack's one column fits its container: Carbon's is auto, so a long code line or a wide switcher widened
+// the stack past a narrow panel.
+.cds--stack-vertical { grid-template-columns: minmax(0, 1fr); }
+// Tile: Carbon's layer (a layer above what it sits on, as a card is), 8px corners and a card's 1px subtle border.
+.cds--tile { border: 1px solid var(--cds-border-subtle); border-radius: 8px; }
+
+// Options tile: the quiet surface, 8px corners, no underline.
+.cds--options-tile {
+  border: 0; border-radius: 8px; background-color: var(--cds-surface); overflow: hidden;
+  & + & { margin-block-start: 8px; }
+}
+.cds--options-tile__header { padding: 15px 16px; border: 0; }
+.cds--options-tile__title { font-weight: 600; }
+.cds--options-tile__summary { color: var(--cds-text-secondary); }
+.cds--options-tile__content { padding: 0 16px 16px; border: 0; }
+
+// Code snippet: a well a step below the page, 8px corners.
+.cds--snippet--multi, .cds--snippet--single, .cds--snippet--inline { border-radius: 8px; background-color: var(--cds-surface-code); }
+// A multi-line snippet fills its container (Carbon caps it at 48rem), so a log or an input body uses the page's width.
+.cds--snippet--multi { max-inline-size: none; }
+.cds--snippet .cds--copy-btn, .cds--snippet-button { border-radius: 999px; background-color: transparent; }
+// Its Show more button sits in the well's corner: the well's fill and its 8px corner, not a white square.
+.cds--snippet .cds--snippet-btn--expand { border-start-start-radius: 8px; border-end-end-radius: 8px; background-color: var(--cds-surface-code); }
+.cds--snippet-container pre { font-size: 12px; line-height: 16px; letter-spacing: 0.32px; }
+
+// Structured list: secondary cells on the surface's own rule.
+.cds--structured-list-td { color: var(--cds-text-secondary); }
+.cds--structured-list-row { border-block-end-color: var(--cds-surface-rule); }
+.cds--structured-list--flush .cds--structured-list-row:last-child { border-block-end: 0; }
+.cds--structured-list-td.cds--structured-list-content--nowrap { color: var(--cds-text-primary); }
+
+// ============================================================================================
+// 6. Data table and pagination: the header on the raised step, rows on the quiet surface,
+//    Carbon's subtle border between them; rounded 8px as the kit's `corners="rounded"`.
+// ============================================================================================
+.cds--data-table-container { border-radius: 8px 8px 0 0; overflow: hidden; padding: 0; background: none; }
+// On the dark workspace (itself the quiet surface: the rounded UI shell, .app-workspace.cds--g100) a table steps up a
+// layer, as cards do: its rows and pagination on the layer above the workspace, its header a step above them, its lines
+// the workspace's own (layer 02) subtle border.
+.app-workspace.cds--g100 .cds--data-table-container { --cds-surface: var(--cds-layer); --cds-surface-raised: var(--cds-layer-hover); }
+// A dropdown in a row (the Members role) and its menu sit on the layer above the rows, as Carbon's Layer would place
+// them, or they have no edge against the rows and pagination: light rows are layer 01, the dark workspace's layer 02.
+// (Carbon v12 paints a field's fill from --cds-field, a gradient, so the tokens change, not the background.)
+@each $theme, $layer in (white: '02', g100: '03') {
+  .app-workspace.cds--#{$theme} .cds--data-table tbody {
+    .cds--dropdown { --cds-field: var(--cds-field-#{$layer}); --cds-field-hover: var(--cds-field-hover-#{$layer}); }
+    .cds--list-box__menu {
+      @each $token in layer, layer-hover, layer-active, layer-selected, layer-selected-hover, border-subtle { --cds-#{$token}: var(--cds-#{$token}-#{$layer}); }
+    }
+  }
+}
+.cds--data-table thead tr th, .cds--data-table thead tr:hover th { background-color: var(--cds-surface-raised); border-block-end: 1px solid var(--cds-border-subtle); }
+.cds--data-table .cds--table-header-label { font-weight: 600; color: var(--cds-text-primary); }
+.cds--data-table tbody tr, .cds--data-table tbody tr td { background-color: var(--cds-surface); }
+.cds--data-table tbody tr td { border-block-start-color: var(--cds-border-subtle); border-block-end-color: var(--cds-border-subtle); color: var(--cds-text-secondary); }
+.cds--data-table tbody tr:hover td { background-color: color-mix(in srgb, var(--cds-text-primary) 4%, var(--cds-surface)); }
+.cds--data-table tr.cds--expandable-row td, .cds--data-table tr.cds--parent-row.cds--expandable-row td { background-color: var(--cds-surface-field); }
+.cds--data-table tr.cds--expandable-row td { box-shadow: none; }
+.cds--data-table .cds--table-expand__button { border-radius: 999px; }
+
+.cds--pagination {
+  border-block-start: 1px solid var(--cds-border-subtle); border-radius: 0 0 8px 8px; background-color: var(--cds-surface);
+  .cds--pagination__button { border: 0; border-radius: 999px; inline-size: 32px; block-size: 32px; min-block-size: 32px; margin: 4px; background: transparent; }
+  .cds--pagination__left, .cds--pagination__right, .cds--pagination__control-buttons { border: 0; }
+}
+
+// ============================================================================================
+// 7. Notifications: 8px corners, the kind's colour as a 1px outline in place of the left bar.
+// ============================================================================================
+.cds--actionable-notification, .cds--inline-notification {
+  border: 0; border-radius: 8px; max-inline-size: none;
+  &::before { display: none; }
+}
+.cds--actionable-notification--warning, .cds--inline-notification--warning { box-shadow: inset 0 0 0 1px var(--cds-support-warning); }
+.cds--actionable-notification--error, .cds--inline-notification--error { box-shadow: inset 0 0 0 1px var(--cds-support-error-inverse); }
+.cds--actionable-notification--success, .cds--inline-notification--success { box-shadow: inset 0 0 0 1px var(--cds-support-success-inverse); }
+.cds--actionable-notification--info, .cds--inline-notification--info { box-shadow: inset 0 0 0 1px var(--cds-support-info); }
+.cds--actionable-notification--low-contrast, .cds--inline-notification--low-contrast { background-color: var(--cds-surface); }
+.cds--actionable-notification__details, .cds--inline-notification__details { margin-inline: 16px 8px; }
+.cds--actionable-notification__title, .cds--inline-notification__title { font-weight: 600; }
+.cds--actionable-notification__button-wrapper { align-items: center; padding-inline-end: 8px; }
+.cds--actionable-notification__action-button.cds--btn--ghost {
+  min-block-size: 32px; block-size: 32px; padding: 0 12px; margin: 0; border-radius: 999px; color: var(--cds-text-inverse);
+  &:hover { background-color: rgba(255, 255, 255, 0.12); color: var(--cds-text-inverse); }
+}
+.cds--actionable-notification--low-contrast .cds--actionable-notification__action-button.cds--btn--ghost { color: var(--cds-text-primary); }
+
+// ============================================================================================
+// 8. Progress
+// ============================================================================================
+// Progress bar: a 2px line; the done part in the text colour, the rest a quiet hairline.
+.cds--progress-bar__track, .cds--progress-bar--big .cds--progress-bar__track { block-size: 2px; border-radius: 1px; background-color: var(--cds-border-subtle-01); overflow: visible; }
+.cds--progress-bar__bar { block-size: 2px; border-radius: 1px; background-color: var(--cds-text-primary); box-shadow: 3px 0 0 var(--cds-background); }
+.cds--tile .cds--progress-bar__bar { box-shadow: 3px 0 0 var(--cds-layer); }
+.cds--progress-bar--finished .cds--progress-bar__bar { background-color: var(--cds-support-success); }
+.cds--progress-bar--error .cds--progress-bar__bar { background-color: var(--cds-support-error); }
+.cds--progress-bar__label { margin-block-end: 8px; }
+
+// Progress indicator: the reached line in the text colour; the current step's label strong.
+.cds--progress-step--complete .cds--progress-line, .cds--progress-step--current .cds--progress-line { background-color: var(--cds-text-primary); }
+.cds--progress-step--incomplete .cds--progress-line { background-color: var(--cds-border-subtle-01); }
+.cds--progress-step--complete svg, .cds--progress-step--current svg { fill: var(--cds-text-primary); }
+.cds--progress-label { color: var(--cds-text-secondary); }
+.cds--progress-step--current .cds--progress-label { font-weight: 600; color: var(--cds-text-primary); }
+.cds--progress-optional { color: var(--cds-text-helper); }
+
+// ============================================================================================
+// 9. Navigation: the console's shell
+// ============================================================================================
+// Header: the shell's own colour with no rule; the product word in 600; round actions.
+.cds--header { border-block-end: 0; background-color: var(--cds-background); block-size: 48px; }
+.cds--header a.cds--header__name {
+  margin-inline-start: 8px; padding: 0 16px; border: 0; border-radius: 999px; font-weight: 400; color: var(--cds-text-primary);
+  span { font-weight: 400; }
+  .app-header__product { font-weight: 600; }
+}
+.cds--header__action { border-radius: 999px; inline-size: 48px; block-size: 48px; border: 0; }
+.cds--header__action:hover { background-color: var(--cds-background-hover); }
+
+// Side nav: on the shell colour; 32px rows, 4px corners, 8px in from each side; the current page a pill
+// in the inverse fill (no Carbon left bar); labels in 400, secondary.
+.cds--side-nav, .cds--side-nav--expanded { background-color: var(--cds-background); border: 0; inline-size: 256px; }
+.cds--side-nav__navigation { border: 0; }
+.cds--side-nav__items { padding: 16px 8px; }
+.cds--side-nav__item { margin-block-end: 4px; }
+.cds--side-nav__link {
+  block-size: 32px; min-block-size: 32px; padding: 0 8px; border-radius: 4px; gap: 0;
+  .cds--side-nav__link-text { display: flex; align-items: center; inline-size: 100%; font-weight: 400; color: var(--cds-text-secondary); }
+  .cds--side-nav__icon { margin-inline-end: 12px; }
+  .cds--side-nav__icon svg { fill: var(--cds-icon-secondary); }
+  // Hovered, the fill steps up and the label and icon brighten to the primary colours.
+  &:hover { background-color: var(--cds-background-hover); }
+  &:hover .cds--side-nav__link-text { color: var(--cds-text-primary); }
+  &:hover .cds--side-nav__icon svg { fill: var(--cds-icon-primary); }
+  &::before { display: none; }
+}
+// The current link is the inverse pill; hovered, Carbon's inverse hover (never the dark hover under its dark label).
+a.cds--side-nav__link--current, .cds--side-nav__link.cds--side-nav__link--current {
+  background-color: var(--cds-background-inverse);
+  &::before { display: none; }
+  .cds--side-nav__link-text { color: var(--cds-text-inverse); }
+  .cds--side-nav__icon svg { fill: var(--cds-icon-inverse); }
+}
+// Anchored on the item to outrank Carbon's `.cds--side-nav__item:not(--active) > link:hover > span`.
+.cds--side-nav__item > .cds--side-nav__link.cds--side-nav__link--current:hover {
+  background-color: var(--cds-background-inverse-hover);
+  .cds--side-nav__link-text { color: var(--cds-text-inverse); }
+  .cds--side-nav__icon svg { fill: var(--cds-icon-inverse); }
+}
+.cds--side-nav__divider { margin: 12px 8px; background-color: var(--cds-border-subtle-01); }
+
+// Breadcrumb: the kit's 2px link corners. Below md it stays one wrapping row, as above md (Carbon makes it inline
+// there, so its items stacked one to a line, over the page title under the page header's 40px bar); on a phone that
+// bar grows if the row wraps.
+.cds--breadcrumb .cds--link { border-radius: 2px; }
+.cds--breadcrumb { display: flex; flex-wrap: wrap; }
+@include breakpoint-down(md) {
+  .cds--page-header.cds--page-header__next :is(.cds--page-header__breadcrumb-bar, .cds--page-header__breadcrumb-container) { block-size: auto; min-block-size: 40px; }
+}
+
+// Page header: on the page with no rule; with a breadcrumb or tabs, the quiet surface and a rule below. Its tab bar and
+// tabs are Carbon's own (the tab bar on the layer).
+// Title 28/36, subtitle 14/20 secondary, 16px from the workspace edge.
+.cds--page-header.cds--page-header__next {
+  background-color: transparent; border-block-end: 0; box-shadow: none;
+  .cds--page-header__content { padding: 40px 16px 0; background-color: transparent; }
+  .cds--css-grid { padding-inline: 0; margin-inline: 0; max-inline-size: none; }
+  .cds--css-grid-column { margin-inline: 0; }
+  .cds--page-header__content__body { padding-block-end: 0; }
+  .cds--page-header__content__title { font-size: 28px; line-height: 36px; font-weight: 400; letter-spacing: 0; }
+  .cds--page-header__content__subtitle { margin-block-start: 4px; font-size: 14px; line-height: 20px; letter-spacing: 0.16px; color: var(--cds-text-secondary); }
+  .cds--page-header__breadcrumb-bar { block-size: 40px; padding-block-start: 8px; border: 0; background-color: transparent; }
+  .cds--page-header__breadcrumb-container { padding-inline: 16px; }
+}
+.cds--page-header.cds--page-header__next:has(.cds--page-header__tab-bar),
+.cds--page-header.cds--page-header__next:has(.cds--page-header__breadcrumb-bar) {
+  background-color: var(--cds-surface); box-shadow: inset 0 -1px 0 var(--cds-surface-rule);
+  .cds--page-header__breadcrumb-bar { background-color: var(--cds-surface); }
+  .cds--page-header__content { padding-block: 8px 24px; }
+}
+.cds--page-header.cds--page-header__next:has(.cds--page-header__tab-bar) .cds--page-header__content { padding-block-end: 16px; }
+// Decisions puts the header's text in a row with a tag (styles.scss → decisions__meta): there its top margin no longer
+// collapses into the title's, so it goes, leaving the title's 16px as in every other header.
+.cds--page-header.cds--page-header__next .decisions__meta > .cds--page-header__content__body { margin-block-start: 0; }
+
+// Overflow menu trigger: a 32px round ghost; its menu 8px corners.
+.cds--overflow-menu { border-radius: 999px; }
+.cds--overflow-menu-options, .cds--menu { border-radius: 8px; overflow: hidden; }
+.cds--popover-content { border-radius: 4px; }
+
+// ============================================================================================
+// 10. Surfaces over the page: side panel, tearsheet, dialog
+// ============================================================================================
+// Side panel: the quiet surface with a 1px rule on its open edge; title 20/28; actions a right-aligned
+// row of small (32px) pills under a rule (the kit's), in place of Carbon's full-bleed set.
+.cds--side-panel {
+  background-color: var(--cds-surface); border: 0; box-shadow: inset 1px 0 0 var(--cds-surface-rule);
+  .cds--side-panel__header { background-color: var(--cds-surface); border: 0; box-shadow: none; padding-inline: 16px; }
+  // The header's rule: Carbon's own divider, shown always (Carbon fades it in as the content scrolls), in the colour of
+  // the actions row's rule so the panel's content sits between two like lines.
+  .cds--side-panel__header::before { opacity: 1; background-color: var(--cds-surface-rule); }
+  .cds--side-panel__title-text { font-size: 20px; line-height: 28px; font-weight: 400; }
+  // The description takes the header's full width: the AI label and close button share only the title's row (Carbon
+  // keeps the description clear of them too).
+  .cds--side-panel__subtitle-text { font-size: 14px; line-height: 20px; color: var(--cds-text-secondary); padding-inline-end: 0; }
+  .cds--side-panel__inner-content { padding-inline: 16px; }
+  .cds--side-panel__actions-container {
+    display: flex; flex-direction: row-reverse; justify-content: flex-start; gap: 8px; padding: 16px; border: 0; border-radius: 0;
+    background-color: var(--cds-surface); box-shadow: inset 0 1px 0 var(--cds-surface-rule);
+  }
+  .cds--side-panel__actions-container .cds--action-set__action-button.cds--btn,
+  .cds--side-panel__actions-container.cds--action-set.cds--btn-set:not(.cds--action-set--stacking) .cds--action-set__action-button.cds--btn:not(.cds--action-set__action-button--ghost) {
+    flex: none; inline-size: auto; min-inline-size: 0; max-inline-size: none; block-size: 32px; min-block-size: 0; padding: 7px 15px; border-radius: 999px;
+  }
+  // An icon action (Delete step) sits at the row's start, whatever its kind (inside Carbon's tooltip wrapper, the row's
+  // item; the row is reversed, so last).
+  .cds--side-panel__actions-container > .cds--icon-tooltip { order: 1; margin-inline-end: auto; }
+  .cds--side-panel__actions-container .cds--action-set__action-button.cds--btn--icon-only { inline-size: 32px; padding: 0; }
+  // A narrow panel wraps its actions rather than cutting them off.
+  .cds--side-panel__actions-container { flex-wrap: wrap; }
+  // A content switcher in a narrow panel shares out its width, each label cut with an ellipsis.
+  .cds--content-switcher { inline-size: 100%; min-inline-size: 0; }
+  .cds--content-switcher-btn { min-inline-size: 0; }
+  .cds--content-switcher__label { overflow: hidden; text-overflow: ellipsis; }
+  .cds--side-panel__title { background-color: transparent; }
+  // A panel without actions: Carbon still renders the (empty) actions row with its rule.
+  .cds--side-panel__actions-container:empty { display: none; }
+}
+// A narrow panel (up to 22rem) spends its width on its content: a content switcher's segments have 8px sides, so
+// three labels fit whole; Cancel and the primary share the row beside the icon action.
+.cds--side-panel { container: side-panel / inline-size; }
+@container side-panel (max-width: 22rem) {
+  .cds--side-panel .cds--content-switcher .cds--content-switcher-btn.cds--content-switcher-btn { padding-inline: 8px; }
+  .cds--side-panel .cds--side-panel__actions-container .cds--action-set__action-button.cds--btn,
+  .cds--side-panel .cds--side-panel__actions-container.cds--action-set.cds--btn-set:not(.cds--action-set--stacking) .cds--action-set__action-button.cds--btn:not(.cds--action-set__action-button--ghost) {
+    flex: 1 1 0; justify-content: center;
+  }
+}
+
+// Tearsheet: Carbon's own layers (a layer header over a background body); a 60% scrim; label 12, title 28/36;
+// the footer a right-aligned row of 48px pills. In the shell it floats like the other surfaces (section 11).
+.cds--tearsheet { background-color: rgba(0, 0, 0, 0.6); }
+.cds--tearsheet__header-label { font-size: 12px; line-height: 16px; letter-spacing: 0.32px; color: var(--cds-text-secondary); }
+.cds--tearsheet__header-title { font-size: 28px; line-height: 36px; font-weight: 400; }
+.cds--tearsheet__header-description { max-inline-size: 640px; font-size: 14px; line-height: 20px; color: var(--cds-text-secondary); }
+.cds--tearsheet__main-content { padding: 24px; }
+.cds--tearsheet__footer {
+  padding: 16px 24px;
+  .cds--tearsheet__footer-button-set.cds--btn-set--fluid .cds--btn-set__fluid-inner { gap: 8px; align-items: center; block-size: auto; }
+  .cds--tearsheet__footer-button-set { block-size: auto; }
+  .cds--tearsheet__footer-button-set.cds--btn-set--fluid .cds--btn-set__fluid-inner .cds--btn {
+    flex: none; inline-size: auto; min-inline-size: 0; max-inline-size: none; block-size: 48px; min-block-size: 0; padding: 14px 23px; border-radius: 999px; // a 48px button's own padding (Carbon gives these 2xl ones its older, icon-at-the-edge padding)
+  }
+}
+
+// In the rounded shell the tearsheet floats too: 16px off the window's foot, 16px corners all round.
+.cds--tearsheet__container { margin-block-end: 16px; border-radius: 16px; overflow: hidden; }
+
+// Dialog: a surface over the page, 16px corners; pill actions in a padded row.
+.cds--dialog { border: 0; border-radius: 16px; overflow: hidden; background-color: var(--cds-surface); box-shadow: 0 16px 48px rgba(0, 0, 0, 0.24), inset 0 0 0 1px var(--cds-surface-rule); }
+.cds--dialog-footer {
+  display: flex; justify-content: flex-end; gap: 8px; padding: 16px; box-shadow: inset 0 1px 0 var(--cds-surface-rule);
+  .cds--btn { flex: none; inline-size: auto; max-inline-size: none; block-size: 48px; border-radius: 999px; }
+}
+
+// Modal: as the dialog: 16px corners, the actions a right-aligned row of 48px pills
+// under a rule, in place of Carbon's full-bleed set.
+.cds--modal:not(.cds--tearsheet) {
+  .cds--modal-container { border-radius: 16px; overflow: hidden; }
+  .cds--modal-footer {
+    justify-content: flex-end; gap: 8px; block-size: auto; padding: 16px; background-color: transparent;
+    box-shadow: inset 0 1px 0 var(--cds-border-subtle-01);
+    .cds--btn { flex: none; inline-size: auto; max-inline-size: none; block-size: 48px; min-block-size: 0; padding-block: 14px; margin: 0; border-radius: 999px; } // 14px: a 48px button's own, not the full-bleed footer's
+  }
+}
+
+// ============================================================================================
+// 11. The rounded UI shell: the kit's AppShell with frame="inset" and headerPlacement="nav"
+// ============================================================================================
+// The header is the nav column's top row (258px, ghost, the fold toggle before the name); the global actions
+// are 48px round buttons at the column's foot. The workspace is its own rounded surface (16, the outermost on
+// the page) 16px from the window's edges and 8px from the column, on the chrome's dark ground, no hairline.
+// A side panel is a second inset surface beside it: the same 16px gutter and corners. Without this section the
+// app falls back to Carbon's UI shell: the header across the top, the workspace flush under it.
+$nav-col: 258px;
+$gutter: 16px;
+$resizer-in: 3px; // Carbon's resizer: 4px out from the panel's content edge, which is 1px (the border) inside the panel
+$workspace-min: 24rem; // the narrowest the workspace gets beside a side panel
+// The room the navigation column takes beside the workspace (none below 64rem, where it is a drawer).
+$panel-max: calc(100vw - var(--nav-room) - #{$workspace-min} - #{3 * $gutter});
+// A side panel's width as Carbon computes it (its size, or the width its resizer sets on the frame as
+// --cds-side-panel-modified-size, between Carbon's 16rem and 75vw), capped at $panel-max.
+@function panel-width($size) {
+  @return max(16rem, min(clamp(16rem, var(--cds-side-panel-modified-size, #{$size}), 100vw), 75vw, #{$panel-max}));
+}
+.app-frame {
+  --shell-resizer: var(--cds-border-interactive);
+  --nav-room: #{$nav-col};
+  .cds--header { inline-size: $nav-col; inset-inline-end: auto; background-color: transparent; }
+  .cds--header a.cds--header__name { margin-inline-start: 4px; padding: 0 12px; }
+  .cds--side-nav, .cds--side-nav--expanded { inline-size: $nav-col; }
+  .cds--side-nav__items { padding: 13px 13px; }
+  .cds--side-nav__item { margin-block-end: 8px; }
+  .cds--side-nav__divider { margin: 4px 0 12px; }
+  .app-nav__foot { inset-block-end: 9px; inset-inline-start: 9px; }
+  // The workspace makes room for a side panel and moves in step with it, on the panel's curve (below), so the gutter
+  // never changes. While the resizer is dragged it follows the pointer at once. (The drag is the resizer's :active: it
+  // stays pressed until the button is released. Matching the panel's style attribute, which Carbon rewrites, restyled
+  // the whole app on every move of a drag.)
+  .app-workspace {
+    inset: $gutter $gutter $gutter ($nav-col + 8px);
+    border-radius: 16px;
+    transition: inset-inline-end $duration-moderate-01 motion(standard, productive);
+    @media (prefers-reduced-motion: reduce) { transition: none; }
+  }
+  &:has(> .cds--side-panel .cds--resizer:active) > .app-workspace { transition: none; }
+  // Carbon's resizer sets the panel's width on this frame (--cds-side-panel-modified-size) on every move. Only the panel
+  // and the workspace read it, and the panel's slide (--panel-transform) follows it: below them both are fixed, so the
+  // change stops there and does not restyle the whole app.
+  > :not(.cds--side-panel, .app-workspace), > .app-workspace > *, .cds--side-panel__inner-content {
+    --cds-side-panel-modified-size: initial; --panel-transform: initial;
+  }
+  // The dark workspace: the quiet fill (gray 90), a step off the chrome's gray 100 ground. Being layer 01 itself, what
+  // sits on it takes Carbon's layer 02 tokens (as Carbon's Layer does), so cards and fields stand off it.
+  .app-workspace.cds--g100 {
+    --workspace-fill: var(--cds-surface);
+    --cds-layer: var(--cds-layer-02); --cds-layer-hover: var(--cds-layer-hover-02); --cds-layer-active: var(--cds-layer-active-02);
+    --cds-layer-selected: var(--cds-layer-selected-02); --cds-layer-selected-hover: var(--cds-layer-selected-hover-02);
+    --cds-layer-accent: var(--cds-layer-accent-02); --cds-layer-accent-hover: var(--cds-layer-accent-hover-02);
+    --cds-field: var(--cds-field-02); --cds-field-hover: var(--cds-field-hover-02);
+    --cds-border-subtle: var(--cds-border-subtle-02); --cds-border-strong: var(--cds-border-strong-02); --cds-border-tile: var(--cds-border-tile-02);
+  }
+  // Room for an open side panel beside the workspace, so the two always meet at one 16px gutter; the panel takes the
+  // same cap. Opening and closing, it slides by its own width and the gutter (Carbon slides a fixed 320px), so its edge
+  // travels with the workspace's.
+  > .cds--side-panel { max-inline-size: min(75vw, $panel-max); }
+  // On the light shell the panel is g10 (SidePane): its surface is g10's white layer, not the grey it sits on.
+  > .cds--side-panel.cds--g10 { --cds-surface: var(--cds-layer-01); --cds-surface-rule: var(--cds-border-subtle-01); }
+  > .cds--side-panel--sm { --panel-transform: calc(#{panel-width(20rem)} + #{$gutter}); }
+  > .cds--side-panel--md { --panel-transform: calc(#{panel-width(30rem)} + #{$gutter}); }
+  &:has(> .cds--side-panel--open.cds--side-panel--sm) > .app-workspace { inset-inline-end: calc(#{panel-width(20rem)} + #{2 * $gutter}); }
+  &:has(> .cds--side-panel--open.cds--side-panel--md) > .app-workspace { inset-inline-end: calc(#{panel-width(30rem)} + #{2 * $gutter}); }
+  // One curve for the panel and the workspace: Carbon's moderate-01 with the standard productive easing, for the
+  // panel's slide in and out and its size changes alike (Carbon mixes entrance, exit and linear).
+  > .cds--side-panel:not(.cds--side-panel--slide-in).cds--side-panel--resizable:has(.cds--resizer) { transition-timing-function: motion(standard, productive); }
+  > .cds--side-panel.cds--side-panel--open.cds--side-panel--right-placement,
+  > .cds--side-panel.cds--side-panel--closing.cds--side-panel--right-placement { animation-timing-function: motion(standard, productive); }
+  // Its content column may shrink below its content's widest line (Carbon's is 1fr, so a long snippet or switcher
+  // pushed the content past a narrow panel's edge).
+  > .cds--side-panel:not(.cds--side-panel--slide-in).cds--side-panel--resizable:has(.cds--resizer) { grid-template-columns: 0 minmax(0, 1fr); }
+  // The side panel floats 16px in with 16px corners.
+  > .cds--side-panel {
+    inset-block-start: $gutter; inset-inline-end: $gutter; block-size: calc(100% - #{2 * $gutter});
+    border-radius: 16px; box-shadow: none;
+    // Its parts round to match, inside its 1px border (15px, so the curves are concentric): the header at the top, and
+    // at the bottom the actions or, when it has none, the content. The panel cannot clip them (its resize handle sits
+    // outside it, in the gutter), and an agent's content carries Carbon's AI gradient and shadow, whose square corners
+    // otherwise showed past the panel's.
+    .cds--side-panel__header { border-start-start-radius: 15px; border-start-end-radius: 15px; }
+    .cds--side-panel__actions-container { border-end-start-radius: 15px; border-end-end-radius: 15px; }
+    &:has(.cds--side-panel__actions-container:empty) .cds--side-panel__inner-content { border-end-start-radius: 15px; border-end-end-radius: 15px; }
+  }
+  // Its resizer: the whole gutter is the handle (::after), and a rounded 4px bar is centred in it (::before), shown only
+  // while the handle is hovered, focused or dragged, in the shell's interactive colour: the gutter is the shell's, and
+  // the frame resolves --shell-resizer in its own theme before the panel's theme class takes over its tokens. Both are
+  // placed from Carbon's resizer, a 4px column whose left edge is $resizer-in from the panel's outer edge (its -4px offset,
+  // inside the panel's 1px v12 border).
+  > .cds--side-panel .cds--resizer {
+    background-color: transparent;
+    &:hover, &:focus { background-color: transparent; }
+    &--vertical::after { inline-size: $gutter; inset-inline-start: calc(#{$resizer-in} - #{$gutter}); cursor: col-resize; }
+    &--vertical::before {
+      z-index: 1; inline-size: 4px; block-size: calc(100% - 32px); inset-block: 16px auto; inset-inline: calc(#{$resizer-in} - #{$gutter * 0.5} - 2px) auto;
+      border-radius: 999px; background-color: transparent;
+      transition: background-color $duration-fast-02 motion(standard, productive);
+    }
+    &:focus { outline: 0; }
+  }
+  > .cds--side-panel .cds--resizer:hover::before,
+  > .cds--side-panel .cds--resizer:focus-visible::before,
+  > .cds--side-panel .cds--resizer:active::before { background-color: var(--shell-resizer); }
+  // While the resizer is dragged, the pointer keeps the resize cursor over whatever it crosses and selects no text
+  // (Carbon's resizer does not prevent the drag's default selection).
+  &:has(> .cds--side-panel .cds--resizer:active) { cursor: col-resize; user-select: none; }
+  &:has(> .cds--side-panel .cds--resizer:active) * { cursor: inherit; }
+
+  // Below 64rem (a tablet, a phone, a small window) there is no room for the column beside the workspace and a side
+  // panel: the header spans the top, the menu button (round) before the mark, and the workspace fills the window under
+  // it. The column is a drawer under the header, sliding in over Carbon's scrim, its foot actions
+  // showing with it.
+  @media (max-width: 63.98rem) {
+    --nav-room: 0px;
+    .cds--header { inline-size: 100%; inset-inline-end: 0; }
+    .cds--header__menu-toggle { margin-inline-start: 4px; border-radius: 999px; }
+    .cds--header__menu-toggle ~ a.cds--header__name { margin-inline-start: 0; padding-inline-start: 4px; }
+    .cds--side-nav {
+      inset-block-start: 48px; inline-size: $nav-col; border-start-end-radius: 16px; border-end-end-radius: 16px;
+      transform: translateX(-100%); transition: transform $duration-moderate-01 motion(standard, productive);
+      @media (prefers-reduced-motion: reduce) { transition: none; }
+    }
+    .cds--side-nav.cds--side-nav--expanded { transform: none; }
+    .cds--side-nav__overlay-active { inset-block-start: 48px; }
+    .app-nav__foot { display: none; }
+    &.app-frame--menu .app-nav__foot { display: flex; }
+    .app-workspace { inset: 56px $gutter $gutter; }
+  }
+  // A phone (below md): the workspace is 8px in on every side, and a side panel covers it rather than squeezing it.
+  @include breakpoint-down(md) {
+    .app-workspace { inset: 56px 8px 8px; }
+    &:has(> .cds--side-panel--open:is(.cds--side-panel--sm, .cds--side-panel--md)) > .app-workspace { inset-inline-end: 8px; }
+    > .cds--side-panel:is(.cds--side-panel--sm, .cds--side-panel--md) {
+      inset-block-start: 8px; inset-inline-end: 8px; block-size: calc(100% - 16px);
+      inline-size: calc(100vw - 16px); max-inline-size: calc(100vw - 16px);
+    }
+    // No resize handle: hidden, not removed, as Carbon's grid places the header and content after its column.
+    > .cds--side-panel .cds--resizer { visibility: hidden; pointer-events: none; }
+    > .cds--side-panel--sm, > .cds--side-panel--md { --panel-transform: calc(100vw); }
+  }
+}
+
+// ============================================================================================
+// 12. The app's lists
+// ============================================================================================
+// Every card has a 1px subtle border (Carbon borders only clickable cards, in the stronger tile border).
+.cds--card, .cds--card.cds--card--clickable { border: 1px solid var(--cds-border-subtle); }
+// Cards in a grid row match heights, as Carbon's tiles in a grid do, with their footers along the bottom.
+// (Carbon: the preview Card is sized to its content.)
+.card-grid > .cds--card { display: flex; flex-direction: column; }
+.card-grid .cds--card__footer { margin-block-start: auto; }
+// Its picture and last run sit at the foot too, level with the cards beside it, however long a description is.
+.card-grid > .cds--card > .cds--card__body { margin-block-start: auto; }
+.card-grid > .cds--card > .cds--card__body + .cds--card__footer { margin-block-start: 0; }
+.stat .cds--card__body { padding-block-end: 0; }
+// Stat cards side by side line up part for part (label, count, help, arrow) on rows they share (subgrid), however a
+// neighbour's label or help wraps; a wrapped label keeps its icon on the first line (Carbon centres it).
+.stats > .stat { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; }
+.stat .cds--card__body { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
+.stat .cds--icon-indicator { align-items: start; }
+.stat .cds--icon-indicator svg { align-self: start; margin-block-start: 1px; }
+// The overview's charts card (styles.scss → .overview-charts__track) takes the row's height, its carousel filling the body.
+.cds--card.overview-charts { display: flex; flex-direction: column; min-block-size: 0; }
+.cds--card.overview-charts > .cds--card__body { flex: 1 1 auto; min-block-size: 0; display: flex; }
+// Decisions' list: the switcher above it names it, so its header is for screen readers only.
+.decisions__items .cds--contained-list__header {
+  position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+// A list table (ui/ListTable.tsx): as tall as its rows, the table and its pagination in one rounded 1px frame of the
+// subtle border, the toolbar above it, outside the frame.
+// It is no taller than its page leaves room for (styles.scss: .page--fit): then Carbon's table wrapper (already
+// overflow: auto) scrolls the rows under a sticky header, keeping at least the header and two rows.
+.cds--data-table-container.list-table { display: flex; flex-direction: column; min-block-size: 0; padding-block-start: 0; border-radius: 0; overflow: visible; }
+.list-table > .cds--data-table-content {
+  flex: 0 1 auto; min-block-size: 9rem;
+  border: 1px solid var(--cds-border-subtle); border-block-end: 0; border-start-start-radius: 8px; border-start-end-radius: 8px;
+  background-color: var(--cds-surface);
+}
+.list-table > .cds--pagination { border: 1px solid var(--cds-border-subtle); border-end-start-radius: 8px; border-end-end-radius: 8px; }
+// The corner header cells and their sort buttons take the frame's inner corner, so a focus outline follows it.
+.list-table thead th:first-child, .list-table thead th:first-child .cds--table-sort { border-start-start-radius: 7px; }
+.list-table thead th:last-child, .list-table thead th:last-child .cds--table-sort { border-start-end-radius: 7px; }
+// The pagination's top border is the line under the last row: the row's own would double it.
+.list-table tbody tr:last-child td { border-block-end: 0; }
+// Empty rows that fill out a short last page, and the empty state when a search matches nothing: the rows' fill, no hover.
+.cds--data-table tbody tr:is(.list-table__filler, .list-table__empty):hover td { background-color: var(--cds-surface); }
+// Columns keep their widths from page to page (fixed layout, widths from the colgroup; narrow windows scroll sideways).
+.list-table .cds--data-table { table-layout: fixed; min-inline-size: 48rem; }
+.list-table .cds--data-table thead { position: sticky; inset-block-start: 0; z-index: 1; }
+// The line under the header is the first row's top border, which scrolls away under the sticky header: the header
+// draws it instead (a shadow, which stays with the stuck cells; the sort buttons fill the cells, so they draw it too),
+// and the first row has none.
+.list-table .cds--data-table thead :is(th, .cds--table-sort) { box-shadow: inset 0 -1px 0 var(--cds-border-subtle); }
+// The shadow is the header's only line: no border as well (section 6 gives a hovered header one), which would double it.
+.list-table .cds--data-table thead tr th, .list-table .cds--data-table thead tr:hover th { border-block-end: 0; }
+.list-table .cds--data-table tbody tr:first-child td { border-block-start: 0; }
+// Carbon sets the pagination 1px short of its container (calc(100% - 1px)): full width, so the frame's sides line up.
+.list-table > .cds--pagination { flex: none; inline-size: 100%; }
+// Skeletons: Carbon colours them for the page's background, but ours lie on the workspace and its cards, a layer or two
+// above, where the base all but vanished (dark) and the sweep read as a misplaced block. Translucent ink instead, so a
+// skeleton is a quiet step above whatever it lies on, in both themes. Set on the skeletons themselves: the workspace's
+// theme class sets Carbon's again for everything inside it.
+[class*='skeleton'] {
+  --cds-skeleton-background: color-mix(in srgb, var(--cds-text-primary) 7%, transparent);
+  --cds-skeleton-element: color-mix(in srgb, var(--cds-text-primary) 9%, transparent);
+}
+// A workflow card's skeleton: its lines at the heights of the text they stand for (label, name, description), in the
+// grid's rows rather than Carbon's margins; the toggle round, as the toggle is.
+.card-skeleton__title .cds--skeleton__text { block-size: 0.75rem; margin: 0; }
+.card-skeleton__title .cds--skeleton__text:nth-child(2) { block-size: 1.125rem; }
+.card-skeleton .cds--card__body .cds--skeleton__text { margin: 0; }
+.card-skeleton__toggle.cds--skeleton__placeholder { border-radius: 999px; }
+// A skeleton avatar in the Overview's activity: round, as the avatar it stands for.
+.feed__avatar-skeleton.cds--skeleton__placeholder { border-radius: 50%; }
+// The decision on screen, in Decisions' list: the selected fill, 8px corners. (Carbon: a contained list has no
+// selected item.)
+.decisions__items .cds--contained-list-item.is-current { border-radius: 8px; background-color: var(--cds-layer-selected-01); }
+// In a narrow workspace the list is shown alone (styles.scss → decisions), so none is current until one is opened.
+@container workspace (max-width: 40rem) {
+  .decisions:not(.decisions--task) .decisions__items .cds--contained-list-item.is-current { background-color: transparent; }
+}
+.decisions__items .cds--contained-list-item__content, .decisions__items .cds--contained-list-item__content::after { border-radius: 8px; }
+// No dividers (Carbon draws one under each item); rounded fills never touch: items sit 2px apart.
+.decisions__items .cds--contained-list-item::before { display: none; }
+.decisions__items .cds--contained-list-item + .cds--contained-list-item { margin-block-start: 2px; }
+
+// The buttons of a page header stand apart (Carbon sets them side by side, which its rounded v12 buttons show as touching).
+.cds--page-header__content__page-actions { gap: 0.5rem; }
+
+// ============================================================================================
+// 13. Carbon Labs' Cascade (@carbon-labs/react-cascade)
+// ============================================================================================
+@media (prefers-reduced-motion: no-preference) {
+  // Cascade holds its last frame (fill forwards over a base opacity of 0), leaving every card transformed for good:
+  // each a stacking context, so a tooltip or menu leaving one card fell under the next. Filling backwards holds the
+  // first frame through each card's delay as before, and leaves nothing behind once it has run.
+  .clabs--cascade__element, .clabs--cascade__col { animation-fill-mode: backwards; opacity: 1; }
+  // The Overview's lower row goes on from its four stat cards (60 ms apart, Cascade's step) rather than with them.
+  .overview__lower > .clabs--cascade__element:nth-child(1) { animation-delay: 300ms; }
+  .overview__lower > .clabs--cascade__element:nth-child(2) { animation-delay: 360ms; }
+}
+
+// ============================================================================================
+// 14. Scroll gradient
+// ============================================================================================
+// Carbon shows a fade while a 3rem marker at that edge of the content is under 10% in view, and sizes the fades only
+// once it has seen the area overflow: an area that overflows by under ~3rem never fades, and one whose content
+// arrives after it mounts (its box keeps its size, so Carbon never looks again) has fades of no height. Here the
+// markers are 1px, so a fade shows whenever there is anything past that edge, and the vertical fades always have
+// their size (a fade is still shown only while its marker is out of view).
+.cds--scroll-gradient :is([data-start-vertical], [data-end-vertical]) { block-size: 1px; }
+// Each fade reaches 1px past its edge: an area's edge can fall between pixels, and there the content's last row showed
+// through between the clip and the fade (the extra pixel lies on what is already the fade's colour).
+.cds--scroll-gradient__start-vertical { block-size: 3rem; inset-block-start: 0; inset-inline: 0; margin-block-start: -1px; }
+.cds--scroll-gradient__end-vertical { block-size: 3rem; inset-block-end: 0; inset-inline: 0; margin-block-end: -1px; }
+// Where that pixel would lie on a rule (a card's footer, a side panel's actions, a page header over a scrolling area),
+// the rule's part is drawn above the fade.
+:is(.cds--card__footer, .cds--card__clickable-footer, .cds--side-panel__actions-container, .cds--page-header) { z-index: 2; }
+// The workspace's own scroller (app/Shell.tsx) fills it; its one row is as tall as the page, not the scroller (Carbon's
+// row and content are the scroller's height, which put the end marker at its foot, so the foot never faded). A page
+// that fills the workspace sizes to it with 100cqb (styles.scss). The page clips below its foot, where an area's fade
+// reaches 1px past it (section 14), so the workspace does not scroll by that pixel.
+.app-workspace > .cds--scroll-gradient { block-size: 100%; inline-size: 100%; }
+.app-workspace > .cds--scroll-gradient > .cds--scroll-gradient__content { block-size: 100%; grid-template-rows: max-content; grid-template-columns: minmax(0, 1fr); overscroll-behavior: contain; }
+.app-workspace > .cds--scroll-gradient > .cds--scroll-gradient__content > .cds--scroll-gradient__content-children { block-size: auto; overflow-y: clip; }
+// It fades only at its top and foot: a page that runs past its sides gets no side fades (Carbon shows them by
+// setting display inline).
+.app-workspace > .cds--scroll-gradient > :is(.cds--scroll-gradient__start-horizontal, .cds--scroll-gradient__end-horizontal) { visibility: hidden; }
+// A page header pins its breadcrumb bar (40px) and tab bar (40px) as the page scrolls, over the fades: the top fade
+// starts under them, so it still shows.
+.app-workspace > .cds--scroll-gradient:has(.cds--page-header__breadcrumb-bar) > .cds--scroll-gradient__start-vertical { margin-block-start: 39px; }
+.app-workspace > .cds--scroll-gradient:has(.cds--page-header__tab-bar) > .cds--scroll-gradient__start-vertical { margin-block-start: 79px; }
+
+// The sign-in panel's button spans the panel, as its design has it (Carbon caps a button at 20rem).
+.sign-in__go.cds--btn { inline-size: 100%; max-inline-size: none; }
