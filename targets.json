@@ -16,6 +16,7 @@
       "Yarn ignores the sandbox's proxy unless it is told, as the setup does. Without that, every download fails.",
       "A fork of a large design system. Work only in the package the issue names, and run only the tests of what you change: the whole suite takes too long.",
       "No React test runs before the setup's build. After changing another package, build it again.",
+      "Web components: after the setup, run yarn --cwd packages/web-components build, and build again after a change. Then test with CI=true PUPPETEER_EXECUTABLE_PATH=$(ls -d ~/.cache/puppeteer/chrome-headless-shell/*/*/chrome-headless-shell | tail -1) yarn --cwd packages/web-components test <the test file, from that package>. No other Chrome starts in the sandbox. One file alone always fails the coverage threshold: look at the passed and failed counts, not the exit code.",
       "Before committing, run yarn prettier --check and yarn oxlint on the files you changed.",
       "A change to a component's props changes the public API snapshot. Update it only for a change the issue asks for, and say so in the pull request.",
       "Risky, so leave alone unless the issue asks: generated files, theme tokens, icons, yarn.lock, .github, and anything behind a v12 feature flag.",
