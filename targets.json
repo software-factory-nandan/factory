@@ -4,6 +4,7 @@
     "base": "main",
     "stage": "live",
     "workflows": [
+      "bug-hunt",
       "triage",
       "build",
       "review",
