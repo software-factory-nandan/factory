@@ -1,0 +1,41 @@
+// Carbon as it comes, with its font from our own files instead of a CDN. Below it, only this app's layout.
+@use '@carbon/react' with ($css--font-face: false);
+@use '@carbon/react/scss/spacing' as *;
+@use '@carbon/react/scss/type' as *;
+@use '@carbon/react/scss/theme' as *;
+@use '@carbon/react/scss/breakpoint' as *;
+
+@each $weight, $name in (300: 'Light', 400: 'Regular', 600: 'SemiBold') {
+  @font-face {
+    font-family: 'IBM Plex Sans';
+    font-weight: $weight;
+    font-display: swap;
+    src: url('@ibm/plex-sans/fonts/split/woff2/IBMPlexSans-#{$name}-Latin1.woff2') format('woff2');
+  }
+}
+
+body { background: $background; color: $text-primary; }
+main.cds--content { max-inline-size: 82rem; margin-inline: auto; }
+h1 { @include type-style('heading-05'); }
+h2 { @include type-style('heading-03'); }
+section { margin-block-start: $spacing-08; }
+
+.title {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: $spacing-05; margin-block-end: $spacing-06;
+  p { margin-block-start: $spacing-03; color: $text-secondary; }
+}
+.actions { display: flex; flex-wrap: wrap; gap: $spacing-03; }
+.hint, .empty { margin-block-start: $spacing-03; color: $text-secondary; @include type-style('body-compact-01'); }
+.cds--breadcrumb { margin-block-end: $spacing-03; }
+.nowrap { white-space: nowrap; }
+.inset { margin-inline-start: $spacing-05; }
+
+.rows {
+  margin-block-start: $spacing-05; border-block-start: 1px solid $border-subtle;
+  li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: $spacing-03 $spacing-05; padding-block: $spacing-04; border-block-end: 1px solid $border-subtle; }
+  li > div { flex: 1 1 18rem; min-inline-size: 0; overflow-wrap: anywhere; }
+  p { margin-block-start: $spacing-02; color: $text-secondary; @include type-style('body-compact-01'); }
+}
+
+.filters { display: grid; gap: $spacing-03; margin-block-end: $spacing-05; @include breakpoint('md') { grid-template-columns: 1fr 20rem 12rem; } }
+.sign-in { max-inline-size: 30rem; margin: $spacing-10 auto 0; }
