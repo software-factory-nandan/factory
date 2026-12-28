@@ -10,8 +10,8 @@ works on other repositories: those get branches, pull requests and comments, but
 | Approve | **person** | Assigns `software-factory-nandan`, or adds `ready-to-build` |
 | Build | agent | Writes a failing test, fixes it, opens a draft pull request in the target (`build.md`) |
 | Accept the draft | **person** | Presses **Ready for review** in the target. To have it reviewed again, or while it is a draft: requests a review from `software-factory-nandan` |
-| Review | agent | Comments or requests changes; it can never approve (`review.md`) |
-| Repair | agent | Answers "Request changes" from a person or the factory's own reviewer, or fixes failed CI, twice at most. Also answers a comment that mentions `@software-factory-nandan`, any number of times (`respond.md`) |
+| Review | agent | Comments. It cannot approve, and a person decides what to do with its findings (`review.md`) |
+| Repair | agent | Answers "Request changes" from a person, or fixes failed CI, twice at most. Also answers a comment that mentions `@software-factory-nandan`, any number of times: reply to one of its findings that way to have it fixed (`respond.md`) |
 | Merge | **person** | Approves and merges |
 
 People call the factory by its real account, because GitHub does not let anyone assign an App. The App

@@ -8,7 +8,7 @@ const issue = (number, extra = {}) => ({
 const pull = (extra = {}) => ({
   repo: 'me/app', number: 5, body: 'Closes #1', draft: false, sha: 'abc', labels: ['factory'], ci: 'passed', asked: null, mentions: [], reviews: [], ...extra,
 });
-const review = (extra = {}) => ({ id: 7, state: 'CHANGES_REQUESTED', login: 'ann', permission: 'write', own: false, ...extra });
+const review = (extra = {}) => ({ id: 7, state: 'CHANGES_REQUESTED', login: 'ann', permission: 'write', ...extra });
 const run = (title, status = 'completed') => ({ title, status });
 const go = (state) => decide({ targets: [{ repo: 'me/app' }], issues: [], pulls: [], runs: [], privateRepos: [], ...state });
 const reviewed = run('review me/app #5 ready');
@@ -72,16 +72,6 @@ test('answers a review that requests changes once', () => {
   const state = { pulls: [pull({ reviews: [review()] })], runs: [reviewed] };
   assert.deepEqual(go(state), [{ do: 'start', worker: 'respond', repo: 'me/app', number: 5, key: 'review-7', reason: 'review 7 by ann', reviewer: 'ann' }]);
   assert.deepEqual(go({ ...state, runs: [reviewed, run('respond me/app #5 review-7')] }), []);
-});
-
-test('answers the factory\'s own reviewer too, after people, one review at a time', () => {
-  const own = review({ id: 8, login: 'factory[bot]', permission: null, own: true });
-  const pulls = [pull({ reviews: [review(), own] })];
-  assert.deepEqual(go({ pulls, runs: [reviewed] }).map((a) => a.key), ['review-7']);
-  const [next] = go({ pulls, runs: [reviewed, run('respond me/app #5 review-7')] });
-  assert.equal(next.key, 'review-8');
-  assert.equal(next.reviewer, undefined); // a bot cannot be asked to look again
-  assert.deepEqual(go({ pulls: [pull({ reviews: [{ ...own, state: 'DISMISSED' }] })], runs: [reviewed] }), []);
 });
 
 test('does not answer other bots, outsiders, or reviews that ask for nothing', () => {

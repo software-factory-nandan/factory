@@ -52,10 +52,9 @@ async function pullsOf(repo) {
   return Promise.all(ours.map(async (pull) => {
     const [reviews, lineComments, comments] = await Promise.all(
       ['pulls/#/reviews', 'pulls/#/comments', 'issues/#/comments'].map((path) => all(TARGET_TOKEN, `repos/${repo}/${path.replace('#', pull.number)}`)));
-    // A plain comment does not take back an earlier "Request changes". Of the bots, only the factory's own reviewer counts.
-    const isOwn = (review) => review.user.login === `${APP_SLUG}[bot]`;
-    const decisions = reviews.filter((r) => r.user && (r.user.type !== 'Bot' || isOwn(r)) && ['CHANGES_REQUESTED', 'APPROVED', 'DISMISSED'].includes(r.state));
-    const newest = [...new Map(decisions.map((review) => [review.user.login, review])).values()].sort((a, b) => isOwn(a) - isOwn(b));
+    // A plain comment does not take back an earlier "Request changes".
+    const decisions = reviews.filter((r) => r.user && r.user.type !== 'Bot' && ['CHANGES_REQUESTED', 'APPROVED', 'DISMISSED'].includes(r.state));
+    const newest = [...new Map(decisions.map((review) => [review.user.login, review])).values()];
     return {
       repo, number: pull.number, body: pull.body, draft: pull.draft, sha: pull.head.sha, created: pull.created_at,
       labels: pull.labels.map((label) => label.name),
@@ -66,8 +65,8 @@ async function pullsOf(repo) {
       mentions: await Promise.all(mentionsOf(account, comments, reviews, lineComments).map(async (mention) => (
         { ...mention, permission: await permission(TARGET_TOKEN, repo, mention.login) }))),
       reviews: await Promise.all(newest.map(async (review) => ({
-        id: review.id, state: review.state, login: review.user.login, own: isOwn(review),
-        permission: isOwn(review) ? null : await permission(TARGET_TOKEN, repo, review.user.login),
+        id: review.id, state: review.state, login: review.user.login,
+        permission: await permission(TARGET_TOKEN, repo, review.user.login),
       }))),
     };
   }));

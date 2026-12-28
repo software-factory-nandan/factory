@@ -35,11 +35,13 @@ Setup can take ten minutes: give that command a long timeout.
 
 The target's own rules come before your habits. Before you change, review or write anything:
 
-1. Read its `AGENTS.md` from the first line to the last, and the `AGENTS.md` closest to the code you work on. If there is
-   none, read its contributing guide.
+1. Read its `AGENTS.md`, and every other `AGENTS.md` in the folders between the root and the code you work on, such as its
+   package's. If there is none, read its contributing guide.
 2. Open every guide and template they name that applies to this task, such as its style guide, testing guide, commit
    conventions, and pull request or issue template. Reading that a file must be used is not the same as using it.
-3. Do what they say, unless it conflicts with a limit in these instructions.
+3. Read each of these files from the first line to the last. Do not cut them with `head` or `sed`: the rule you need may
+   be further down.
+4. Do what they say, unless it conflicts with a limit in these instructions.
 
 Never mention an issue, pull request or person of any other repository, in a commit message or anywhere else, not even
 as a link: GitHub would show it there. The target itself is the only exception; write its issues as `#12`.

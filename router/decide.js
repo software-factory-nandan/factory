@@ -48,8 +48,8 @@ export function parseRun({ title, status }) {
  *   pulls:  [{ repo, private, number, body, draft, sha, labels, ci: 'pending' | 'passed' | 'failed',
  *              asked: { id, permission } | null,                  the open request for a review by the factory's account
  *              mentions: [{ key, login, permission }],            see mentionsOf
- *              reviews: [{ id, state, login, permission, own }] }],             each reviewer's newest decision, people
- *                                                                               first; own: by the factory's reviewer
+ *              reviews: [{ id, state, login, permission }] }],    each person's newest decision. Never the factory's
+ *                                                                 own: a person decides which of its findings matter
  *   runs:   [{ title, status }],
  *   privateRepos: [repo],
  * }
@@ -69,12 +69,12 @@ export function decide(state) {
     if (on.some((run) => run.active)) continue; // one thing at a time on a pull request
 
     const review = pull.reviews.find(
-      ({ id, state, own, permission }) =>
-        state === 'CHANGES_REQUESTED' && (own || WRITERS.includes(permission)) && !seen('respond', pull.repo, pull.number, `review-${id}`),
+      ({ id, state, permission }) =>
+        state === 'CHANGES_REQUESTED' && WRITERS.includes(permission) && !seen('respond', pull.repo, pull.number, `review-${id}`),
     );
     const repair =
       review
-        ? { key: `review-${review.id}`, reason: `review ${review.id} by ${review.login}`, ...(!review.own && { reviewer: review.login }) }
+        ? { key: `review-${review.id}`, reason: `review ${review.id} by ${review.login}`, reviewer: review.login }
         : pull.ci === 'failed' && !seen('respond', pull.repo, pull.number, `ci-${pull.sha}`)
           ? { key: `ci-${pull.sha}`, reason: `failed CI on ${pull.sha}` }
           : null;
