@@ -6,6 +6,8 @@ on them from here. Read [specs/](specs/README.md) first: they say what this does
 **Use it**, in a target repository: assign an issue to `software-factory-nandan` to have it built. Mention
 `@software-factory-nandan` or request changes on the pull request to have it changed. Merge it yourself.
 
+**It answers within a minute** once the [webhook](webhook/README.md) is set up.
+
 **Look for work now:** `gh workflow run route.yml -R software-factory-nandan/factory`
 
 **Add a repository:** add it to the App `factory-nandan`, turn on its Issues, copy the labels with

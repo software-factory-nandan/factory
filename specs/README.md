@@ -13,6 +13,7 @@ A software factory: IBM Bob works on GitHub repositories as a teammate, on
 
 1. **The spec comes first.** Change the spec, then the code, then the test. Each spec ends in acceptance criteria.
 2. **Workflows are plain gh-aw files.** One stage, one file, with only the permissions that stage needs.
-3. **GitHub is the database.** Labels, reactions and runs hold the state. No server, no format of our own.
+3. **GitHub is the database.** Labels, reactions and runs hold the state. The only thing hosted elsewhere is a doorbell, the
+   webhook worker, which holds no state. No format of our own.
 4. **Use what gh-aw has** before writing code. Code exists only where gh-aw cannot do it across repositories.
 5. **Everything lives in this repository.** A target gets branches, pull requests, issues and comments, never factory files.

@@ -1,7 +1,10 @@
-# Looks for people calling @software-factory-nandan in the targets, and starts Bob. An 👀 means "seen".
+# Starts whatever is due in the targets. webhook/worker.js calls it when something happens there. See specs/factory.md.
 name: Route
 on:
-  schedule: [{ cron: "*/5 * * * *" }] # GitHub does not tell this repository what happens in the targets
+  workflow_run: # whatever waited for one of these can start now
+    workflows: [Hunt for bugs, Triage an issue, Build an issue, Review a pull request, Deal with what came back]
+    types: [completed]
+  schedule: [{ cron: "*/5 * * * *" }] # a backup: GitHub is often hours late
   workflow_dispatch:
     inputs: { dry_run: { type: boolean, default: false } }
 permissions: { contents: read, actions: write }

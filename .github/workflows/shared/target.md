@@ -12,6 +12,12 @@ steps:
     run: |
       git -C target config user.name "factory-nandan[bot]"
       git -C target config user.email "374394942+factory-nandan[bot]@users.noreply.github.com"
+post-steps:
+  - name: Note the cost
+    if: always()
+    run: |
+      cost=$(grep -ohE '"session_costs":[0-9.]+' /tmp/gh-aw/agent-stdio.log | tail -1 | cut -d: -f2)
+      echo "::notice title=Bobcoins::${cost:-unknown}" # the client reads it
 tools:
   bash: true
   edit:

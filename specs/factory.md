@@ -47,9 +47,16 @@ an App, so people call the account and the App `factory-nandan[bot]` does the wo
 
 ## Starting work
 
-GitHub does not tell this repository what happens in another one. So `route.js` looks every five minutes and starts what is
-due. It stores nothing. On GitHub, 👀 means seen, 🚀 means building, and the labels `repair-1` and `repair-2` count repairs. Taking
-back an assignment and giving it again builds again.
+`route.js` looks at every target and starts what is due. It stores nothing. On GitHub, 👀 means seen, 🚀 means building, and the
+labels `repair-1` and `repair-2` count repairs. Taking back an assignment and giving it again builds again.
+
+It runs when:
+
+- **something happens in a target:** the App's webhook calls `webhook/worker.js`, a small Cloudflare Worker, which starts it. The
+  worker checks GitHub's signature and does nothing else: it passes on no content and decides nothing. Its token can only
+  start this repository's workflows;
+- **one of the factory's runs ends**, so that whatever waited for it starts;
+- **on a schedule**, as a backup only: GitHub runs schedules hours late or not at all.
 
 ## Acceptance criteria
 
@@ -59,5 +66,6 @@ back an assignment and giving it again builds again.
 4. A fourth build waits. A third repair becomes `needs-person`.
 5. Two calls on the same pull request run one after the other.
 6. Every compiled workflow scans for secrets before it publishes, and publishes nothing unless the target is `live`.
-7. On a real target: an issue becomes a draft pull request that follows the target's template, gets a review, and is changed on
+7. The worker refuses a call without GitHub's signature. A comment that mentions the account starts a run within a minute.
+8. On a real target: an issue becomes a draft pull request that follows the target's template, gets a review, and is changed on
    request.
