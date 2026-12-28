@@ -1,4 +1,4 @@
-// Everything the client asks of GitHub: a small fetch, and a hook for each thing a page shows. There is no server and no
+// Everything the client asks of GitHub: a small fetch, and a hook for each thing a page shows. There is no
 // database: GitHub holds the runs, the workflow files, the pull requests and the memory. See specs/web-client.md.
 import { useSyncExternalStore } from 'react';
 import { QueryClient, useMutation, useQuery } from '@tanstack/react-query';
@@ -28,7 +28,7 @@ async function ask(path: string, { method = 'GET', body, as = token(), raw = fal
   });
   if (answer.ok) return answer;
   const said = await answer.json().then((a: { message?: string }) => a.message, () => undefined) ?? answer.statusText;
-  if (/rate limit/i.test(said)) throw new GitHubError(429, "GitHub's limit for this token is used up for now.");
+  if (/rate limit/i.test(said)) throw new GitHubError(429, "GitHub's limit for your account is used up for now.");
   throw new GitHubError(answer.status, said);
 }
 async function api<T>(path: string, options?: Parameters<typeof ask>[1]): Promise<T> {
@@ -37,18 +37,32 @@ async function api<T>(path: string, options?: Parameters<typeof ask>[1]): Promis
     const text = await (await ask(path, options)).text();
     return (text ? JSON.parse(text) : null) as T;
   } catch (e) {
-    if (e instanceof GitHubError && e.status === 401 && as === token()) signOut('GitHub no longer accepts your token. It may have expired.');
+    if (e instanceof GitHubError && e.status === 401 && as === token()) signOut('Your sign-in has ended. It lasts 8 hours.');
     throw e;
   }
 }
 
-/** Keeps the token if its owner may start the factory's workflows; throws, saying why, if not. */
+/** Who is signed in, and what GitHub lets them do in the factory's repository. The roles are GitHub's; there are no others. */
+export type Me = { login: string; role: string; canRun: boolean };
+async function whoIs(as: string | null): Promise<Me> {
+  const [user, { permissions: may = {} }] = await Promise.all([
+    ask('user', { as }).then((a) => a.json() as Promise<{ login: string }>),
+    ask(`repos/${FACTORY}`, { as }).then((a) => a.json() as Promise<{ permissions?: Record<string, boolean> }>),
+  ]);
+  const role = [['admin', 'Admin'], ['maintain', 'Maintain'], ['push', 'Write'], ['triage', 'Triage']].find(([key]) => may[key])?.[1] ?? 'Read';
+  return { login: user.login, role, canRun: !!may.push };
+}
+export const useMe = () => useQuery({ queryKey: ['me'], staleTime: 60_000, queryFn: () => whoIs(token()) });
+
+/** Keeps the token of anyone who can see the factory's repository; throws, saying why, if they cannot. */
 export async function signIn(value: string) {
-  const own = await ask(`repos/${FACTORY}`, { as: value }).then((a) => a.json() as Promise<{ permissions?: { push?: boolean } }>, (e) => {
-    throw e instanceof GitHubError && e.status === 401 ? new Error('GitHub does not accept this token. Check that you copied all of it.') : e;
+  const me = await whoIs(value).catch((e) => {
+    if (e instanceof GitHubError && e.status === 401) throw new Error('GitHub did not accept the sign-in. Try again.');
+    if (e instanceof GitHubError && e.status === 404) throw new Error(`This account cannot see ${FACTORY}.`);
+    throw e;
   });
-  if (!own.permissions?.push) throw new Error(`This token's account cannot work on ${FACTORY}.`);
   ended = '';
+  queryClient.setQueryData(['me'], me);
   sessionStorage.setItem(KEY, value);
   changed();
 }

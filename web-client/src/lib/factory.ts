@@ -81,3 +81,7 @@ export function parseDecision(raw: RawIssue): Decision {
     closedAt: raw.closed_at ? Date.parse(raw.closed_at) : undefined, state: raw.pull_request?.merged_at ? 'merged' : raw.state === 'open' ? 'open' : 'closed',
   };
 }
+
+/** The GitHub App people sign in with, and the function in webhook/ that finishes a sign-in. */
+export const CLIENT_ID = 'Iv23lifM0ShCMyR36Hqu';
+export const EXCHANGE = 'https://factory-webhook.devadula-nandan.workers.dev/sign-in';

@@ -7,10 +7,11 @@ import { PageState } from '../components/ErrorPage.tsx';
 import { Graph } from '../components/Graph.tsx';
 import { Presence } from '../components/parts.tsx';
 import { RunModal } from '../components/RunModal.tsx';
-import { editUrl, useWorkflow, useWorkflows } from '../lib/github.ts';
+import { editUrl, useMe, useWorkflow, useWorkflows } from '../lib/github.ts';
 
 export function WorkflowPage() {
   const { id } = useParams();
+  const me = useMe().data;
   const file = useWorkflow(id);
   const workflows = useWorkflows();
   const info = workflows.data?.find((w) => w.id === id);
@@ -29,7 +30,7 @@ export function WorkflowPage() {
           <PageHeader.ContentPageActions menuButtonLabel="Actions" actions={[
             { id: 'edit', menuItem: { label: 'Edit on GitHub', onClick: () => window.open(editUrl(id!), '_blank', 'noreferrer') },
               body: <Button kind="tertiary" size="md" renderIcon={Edit} href={editUrl(id!)} target="_blank" rel="noreferrer">Edit on GitHub</Button> },
-            { id: 'run', onClick: () => setRunning(true), menuItem: { label: 'Run' }, body: <Button size="md" renderIcon={Play} disabled={!info?.enabled}>Run</Button> },
+            ...(!me?.canRun ? [] : [{ id: 'run', onClick: () => setRunning(true), menuItem: { label: 'Run' }, body: <Button size="md" renderIcon={Play} disabled={!info?.enabled}>Run</Button> }]),
           ]} />
         }>
           <PageHeader.ContentText>{file.data.description}</PageHeader.ContentText>

@@ -2,12 +2,14 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// The page runs only its own files and talks only to GitHub's API, so a token in it can go nowhere else. Not in
+// The page runs only its own files and talks only to GitHub's API and the factory's own function, so a token in it can go nowhere else. Not in
 // development, where Vite adds scripts of its own.
-const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'";
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://api.github.com https://factory-webhook.devadula-nandan.workers.dev; base-uri 'none'; form-action 'none'";
 
 export default defineConfig({
   base: './',
+  // A fixed port: GitHub sends a sign-in back only to an address that the App factory-sign-in lists.
+  server: { port: 4327, strictPort: true },
   plugins: [
     react(),
     { name: 'csp', apply: 'build', transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' }] },

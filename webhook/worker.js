@@ -1,5 +1,6 @@
-// GitHub's App calls this when something happens in a repository. It starts the right workflow, and stores nothing.
-// Secrets: WEBHOOK_SECRET (the App's), GITHUB_TOKEN (may only start the factory's workflows). See specs/README.md.
+// GitHub's App calls this when something happens in a repository. It starts the right workflow. The web client calls
+// /sign-in to finish a sign-in. It stores nothing. See specs/README.md, and specs/web-client.md → Sign-in.
+// Secrets: WEBHOOK_SECRET (the App's), GITHUB_TOKEN (may only start the factory's workflows), CLIENT_SECRET (the sign-in App's).
 const TEAM = ['OWNER', 'MEMBER', 'COLLABORATOR'];
 
 // Which workflow an event starts, if any.
@@ -36,8 +37,26 @@ async function signed(body, header, secret) {
   return crypto.subtle.verify('HMAC', key, bytes(header.slice(7)), body);
 }
 
+// Swaps the code that GitHub gave the web client for that person's token. Only GitHub's answer decides who gets one.
+async function signIn(request, env) {
+  const origin = request.headers.get('origin');
+  if (!env.CLIENTS.split(' ').includes(origin)) return new Response('Only the web client calls this.', { status: 403 });
+  const headers = { 'access-control-allow-origin': origin, 'cache-control': 'no-store' };
+  if (request.method !== 'POST') return new Response(null, { status: 405, headers });
+  const { code, verifier } = await request.json().catch(() => ({}));
+  if (typeof code !== 'string' || typeof verifier !== 'string') return Response.json({}, { status: 400, headers });
+  const answer = await fetch('https://github.com/login/oauth/access_token', {
+    method: 'POST',
+    headers: { accept: 'application/json', 'content-type': 'application/json', 'user-agent': 'factory-webhook' },
+    body: JSON.stringify({ client_id: env.CLIENT_ID, client_secret: env.CLIENT_SECRET, code, code_verifier: verifier }),
+  });
+  const { access_token: token } = await answer.json().catch(() => ({}));
+  return Response.json({ token }, { status: token ? 200 : 401, headers });
+}
+
 export default {
   async fetch(request, env) {
+    if (new URL(request.url).pathname === '/sign-in') return signIn(request, env);
     if (request.method !== 'POST') return new Response('Only GitHub calls this.', { status: 405 });
     const body = await request.arrayBuffer();
     if (!(await signed(body, request.headers.get('x-hub-signature-256'), env.WEBHOOK_SECRET))) return new Response('Bad signature', { status: 401 });

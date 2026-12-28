@@ -7,7 +7,7 @@ import { PageState, RequestError } from '../components/ErrorPage.tsx';
 import { Graph } from '../components/Graph.tsx';
 import { KeyValues, Status, when } from '../components/parts.tsx';
 import { isLive, type Job, type Run } from '../lib/factory.ts';
-import { cancelRun, rerun, useAction, useRun, useWorkflow } from '../lib/github.ts';
+import { cancelRun, rerun, useAction, useMe, useRun, useWorkflow } from '../lib/github.ts';
 import { stepStates } from '../lib/workflow.ts';
 
 const { Card } = preview__Card;
@@ -21,6 +21,7 @@ export function RunPage() {
   const query = useRun(id!);
   const run = query.data?.run;
   const wf = useWorkflow(run?.workflowId, run?.sha);
+  const me = useMe().data;
   const cancel = useAction(cancelRun);
   const again = useAction(rerun);
   const [tab, setTab] = useState(0);
@@ -35,9 +36,9 @@ export function RunPage() {
   const actions = [
     link('log', 'Log on GitHub', run.url, 'ghost'),
     ...(run.issue ? [link('source', `Open #${run.issue}`, `https://github.com/${run.target}/issues/${run.issue}`, 'tertiary')] : []),
-    isLive(run)
+    ...(!me?.canRun ? [] : [isLive(run)
       ? { id: 'cancel', onClick: () => cancel.mutate([run.id]), menuItem: { label: 'Cancel run', kind: 'danger' as const }, body: <Button kind="danger--tertiary" size="md" disabled={cancel.isPending}>Cancel run</Button> }
-      : { id: 'again', onClick: () => again.mutate([run.id]), menuItem: { label: 'Run again' }, body: <Button kind="tertiary" size="md" disabled={again.isPending}>Run again</Button> },
+      : { id: 'again', onClick: () => again.mutate([run.id]), menuItem: { label: 'Run again' }, body: <Button kind="tertiary" size="md" disabled={again.isPending}>Run again</Button> }]),
   ];
   return (
     <div className={tab === 0 ? 'page page--fill run' : 'page run'}>

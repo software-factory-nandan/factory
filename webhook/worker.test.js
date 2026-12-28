@@ -53,3 +53,22 @@ test('refuses calls that GitHub did not sign, and says when GitHub refuses', asy
   assert.equal((await worker.fetch(new Request('https://x'), env)).status, 405);
   assert.equal((await ring('issues', payload, { answer: 403 })).status, 502);
 });
+
+test('swaps a sign-in code for a token, for the web client only', async () => {
+  const vars = { ...env, CLIENTS: 'https://me.dev http://localhost:4327', CLIENT_ID: 'id', CLIENT_SECRET: 'hush' };
+  const enter = async (body, { origin = 'https://me.dev', says = { access_token: 'ghu', refresh_token: 'ghr' } } = {}) => {
+    let asked;
+    globalThis.fetch = async (url, options) => { asked = { url, ...JSON.parse(options.body) }; return Response.json(says); };
+    const answer = await worker.fetch(new Request('https://x/sign-in', { method: 'POST', headers: { origin }, body: JSON.stringify(body) }), vars);
+    return { status: answer.status, allowed: answer.headers.get('access-control-allow-origin'), body: await answer.text(), asked };
+  };
+  const good = { code: 'c', verifier: 'v' };
+  assert.deepEqual(await enter(good), { status: 200, allowed: 'https://me.dev', body: '{"token":"ghu"}',
+    asked: { url: 'https://github.com/login/oauth/access_token', client_id: 'id', client_secret: 'hush', code: 'c', code_verifier: 'v' } });
+  assert.deepEqual(await enter(good, { says: { error: 'bad_verification_code' } }).then(({ status, body }) => ({ status, body })), { status: 401, body: '{}' });
+  for (const [body, options, status] of [[good, { origin: 'https://evil.dev' }, 403], [{ code: 'c' }, {}, 400], [{ code: 1, verifier: 'v' }, {}, 400]]) {
+    const answer = await enter(body, options);
+    assert.equal(answer.status, status);
+    assert.equal(answer.asked, undefined);
+  }
+});

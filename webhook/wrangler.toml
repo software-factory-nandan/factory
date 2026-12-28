@@ -8,3 +8,5 @@ FACTORY = "software-factory-nandan/factory"
 ACCOUNT = "software-factory-nandan" # people assign and mention this account
 APP = "factory-nandan[bot]" # what the App's own work is signed with
 ALLOWED_OWNERS = "devadula-nandan software-factory-nandan" # whose repositories may use the factory
+CLIENT_ID = "Iv23lifM0ShCMyR36Hqu" # the App factory-sign-in, for the web client
+CLIENTS = "https://software-factory-nandan.github.io http://localhost:4327" # where the web client runs

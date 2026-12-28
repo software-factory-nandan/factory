@@ -14,11 +14,11 @@ People decide what is built and what is merged.
 | --- | --- |
 | `.github/workflows/` | One Markdown file per workflow, and `shared/` for what they have in common |
 | `web-client/` | The web client: a static page that reads and starts the factory through GitHub's API |
-| `webhook/` | The small function that turns GitHub's events into runs |
+| `webhook/` | The small function that turns GitHub's events into runs, and finishes a sign-in to the web client |
 | `specs/` | What the factory does, and why. Read it first |
 
-**Open the web client on your computer:** `cd web-client && npm ci && npm run dev`, then sign in with a GitHub token of the account
-for this repository only, with Actions: read and write.
+**Open the web client on your computer:** `cd web-client && npm ci && npm run dev`, then sign in with
+GitHub. Your role in this repository decides what you can do.
 
 **Change a workflow:** edit its `.md`, run `gh aw compile --strict` (v1.4.8), and commit it with its `.lock.yml`.
 

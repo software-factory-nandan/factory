@@ -11,7 +11,7 @@ import { Activity, Dashboard, Flow, Laptop, Moon, Notebook, Notification, Sun, T
 import { FRAME_ID, Helper, Logo } from '../components/parts.tsx';
 import { ErrorPage } from '../components/ErrorPage.tsx';
 import { FACTORY, isLive, type Decision } from '../lib/factory.ts';
-import { signOut, useDecisions, useRuns } from '../lib/github.ts';
+import { signOut, useDecisions, useMe, useRuns } from '../lib/github.ts';
 import { useNarrow, useThemeSetting, type ThemeSetting } from '../lib/hooks.ts';
 import { DecisionsPage } from '../pages/Decisions.tsx';
 import { MemoryPage } from '../pages/Memory.tsx';
@@ -102,6 +102,7 @@ function Foot({ open }: { open: Decision[] }) {
   const [panel, setPanel] = useState<string>();
   const { setting, choose, shell, shellThemed, themeShell } = useThemeSetting();
   const navigate = useNavigate();
+  const me = useMe().data;
   const close = () => setPanel(undefined);
   // A panel's content takes the theme opposite the column's, so it stands out from the column it opens beside.
   const themed = shell === 'g100' ? 'cds--white' : 'cds--g100';
@@ -139,11 +140,12 @@ function Foot({ open }: { open: Decision[] }) {
           <Toggle id="theme-shell" size="sm" labelText="Theme the shell" hideLabel={false} labelA="Off" labelB="On" toggled={shellThemed} onToggle={themeShell} />
         </VStack>
       ))}
-      {pop('Account', <UserAvatar name="Factory" size="sm" />, (
+      {pop('Account', <UserAvatar name={me?.login ?? ''} size="sm" />, (
         <VStack gap={5}>
           <VStack gap={2}>
-            <Helper>Signed in to</Helper>
-            <strong className="cds--type-body-compact-01">{FACTORY}</strong>
+            <strong className="cds--type-body-compact-01">{me?.login}</strong>
+            <Helper>{me?.role} access to {FACTORY}</Helper>
+            {me && !me.canRun && <Helper>You can look at everything. Starting and stopping Bob takes write access.</Helper>}
           </VStack>
           <div><Button kind="ghost" size="sm" onClick={() => signOut()}>Sign out</Button></div>
         </VStack>

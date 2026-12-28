@@ -13,7 +13,7 @@ import { PageTitle } from '../components/Page.tsx';
 import { Helper, Presence, Status, when } from '../components/parts.tsx';
 import { RunModal } from '../components/RunModal.tsx';
 import type { Run } from '../lib/factory.ts';
-import { setEnabled, useAction, useRuns, useWorkflow, useWorkflows, type WorkflowInfo } from '../lib/github.ts';
+import { setEnabled, useAction, useMe, useRuns, useWorkflow, useWorkflows, type WorkflowInfo } from '../lib/github.ts';
 import type { Workflow } from '../lib/workflow.ts';
 
 const { Card } = preview__Card;
@@ -54,11 +54,12 @@ export function WorkflowsPage() {
 }
 
 function WorkflowCard({ workflow: w, last, busy, onToggle, onRun }: { workflow: WorkflowInfo; last?: Run; busy: boolean; onToggle: (on: boolean) => void; onRun: () => void }) {
+  const canRun = useMe().data?.canRun;
   const file = useWorkflow(w.id);
   return (
     <Card>
       <Card.Header headerMedia={
-        <Toggle id={`on-${w.id}`} size="sm" aria-label={w.name} labelText={w.enabled ? 'On' : 'Off'} hideLabel toggled={w.enabled} disabled={busy} onToggle={onToggle} />
+        <Toggle id={`on-${w.id}`} size="sm" aria-label={w.name} labelText={w.enabled ? 'On' : 'Off'} hideLabel toggled={w.enabled} disabled={busy || !canRun} onToggle={onToggle} />
       }>
         <Card.Title label={w.id} description={file.data?.description ?? file.error?.message ?? ' '} descriptionTruncate={2}>
           <Link to={`/workflows/${w.id}`} className="card-title-link">{w.name}</Link>
@@ -73,9 +74,11 @@ function WorkflowCard({ workflow: w, last, busy, onToggle, onRun }: { workflow: 
           </div>
         ) : <Helper>Not run yet</Helper>}
       </Card.Body>
-      <Card.Footer>
-        <Card.Action><Button kind="ghost" size="lg" renderIcon={Play} disabled={!w.enabled} onClick={onRun}>Run</Button></Card.Action>
-      </Card.Footer>
+      {canRun !== false && (
+        <Card.Footer>
+          <Card.Action><Button kind="ghost" size="lg" renderIcon={Play} disabled={!canRun || !w.enabled} onClick={onRun}>Run</Button></Card.Action>
+        </Card.Footer>
+      )}
     </Card>
   );
 }
