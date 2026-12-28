@@ -55,7 +55,8 @@ It runs when:
 - **something happens in a target:** the App's webhook calls `webhook/worker.js`, a small Cloudflare Worker, which starts it. The
   worker checks GitHub's signature and does nothing else: it passes on no content and decides nothing. Its token can only
   start this repository's workflows;
-- **one of the factory's runs ends**, so that whatever waited for it starts;
+- **one of Bob's runs ends**, so that whatever waited for it starts. The run asks for it after publishing and gives its own
+  number, so that it no longer counts as running;
 - **on a schedule**, as a backup only: GitHub runs schedules hours late or not at all.
 
 ## Acceptance criteria
@@ -63,7 +64,7 @@ It runs when:
 1. Each row of the table of stages starts its workflow, once.
 2. A workflow that a target does not list never starts there.
 3. A stranger, a bot, a fork and a private repository start nothing.
-4. A fourth build waits. A third repair becomes `needs-person`.
+4. A fourth build waits, and starts when one of the three ends. A third repair becomes `needs-person`.
 5. Two calls on the same pull request run one after the other.
 6. Every compiled workflow scans for secrets before it publishes, and publishes nothing unless the target is `live`.
 7. The worker refuses a call without GitHub's signature. A comment that mentions the account starts a run within a minute.

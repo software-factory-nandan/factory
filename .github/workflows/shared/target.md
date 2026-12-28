@@ -18,6 +18,17 @@ post-steps:
     run: |
       cost=$(grep -ohE '"session_costs":[0-9.]+' /tmp/gh-aw/agent-stdio.log | tail -1 | cut -d: -f2)
       echo "::notice title=Bobcoins::${cost:-unknown}" # the client reads it
+jobs:
+  next: # GitHub lets a run started by a workflow start another one only by asking for it
+    needs: [agent, safe_outputs] # not conclusion, which waits for this job
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - name: Start what waited for this run
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh workflow run route.yml -R "$GITHUB_REPOSITORY" -f finished="$GITHUB_RUN_ID"
 tools:
   bash: true
   edit:

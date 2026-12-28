@@ -2,7 +2,7 @@
 // Memory: his reactions on GitHub (👀 seen, 🚀 building) and the repair-1 and repair-2 labels.
 import { readFileSync } from 'node:fs';
 
-const { GITHUB_REPOSITORY: factory, APP_TOKEN, GITHUB_TOKEN, DRY_RUN } = process.env;
+const { GITHUB_REPOSITORY: factory, APP_TOKEN, GITHUB_TOKEN, DRY_RUN, FINISHED } = process.env;
 const MAX_BUILDS = 3;
 const me = factory.split('/')[0];
 const mention = new RegExp(`(?<![\\w/-])@${me}(?![\\w/-])`, 'i');
@@ -19,7 +19,7 @@ async function api(method, path, body, token = APP_TOKEN) {
 const graphql = (query, variables) => api('POST', 'graphql', { query, variables });
 
 const { workflow_runs: runs } = await api('GET', `repos/${factory}/actions/runs?per_page=100`, undefined, GITHUB_TOKEN);
-const active = runs.filter((run) => run.status !== 'completed').map((run) => run.display_title); // "build owner/name #3"
+const active = runs.filter((run) => run.status !== 'completed' && `${run.id}` !== FINISHED).map((run) => run.display_title); // "build owner/name #3"
 
 const QUERY = `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) {
   isPrivate

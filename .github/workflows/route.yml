@@ -1,12 +1,11 @@
-# Starts whatever is due in the targets. webhook/worker.js calls it when something happens there. See specs/factory.md.
+# Starts whatever is due in the targets. webhook/worker.js calls it when something happens there, and Bob's runs when they end. See specs/factory.md.
 name: Route
 on:
-  workflow_run: # whatever waited for one of these can start now
-    workflows: [Hunt for bugs, Triage an issue, Build an issue, Review a pull request, Deal with what came back]
-    types: [completed]
   schedule: [{ cron: "*/5 * * * *" }] # a backup: GitHub is often hours late
   workflow_dispatch:
-    inputs: { dry_run: { type: boolean, default: false } }
+    inputs:
+      dry_run: { type: boolean, default: false }
+      finished: { description: "The run of Bob's that asks for this, as it ends", type: string }
 permissions: { contents: read, actions: write }
 concurrency: { group: route }
 jobs:
@@ -26,3 +25,4 @@ jobs:
           APP_TOKEN: ${{ steps.app.outputs.token }}
           GITHUB_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry_run }}
+          FINISHED: ${{ inputs.finished }}

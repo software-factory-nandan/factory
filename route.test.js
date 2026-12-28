@@ -6,7 +6,8 @@ import { test } from 'node:test';
 process.env.GITHUB_REPOSITORY = 'me/factory';
 let round = 0;
 const ALL = ['triage', 'build', 'review', 'revise'];
-async function starts({ issues = [], pulls = [], comments = [], running = [], hunts = [], workflows = ALL, isPrivate = false }) {
+async function starts({ issues = [], pulls = [], comments = [], running = [], hunts = [], workflows = ALL, isPrivate = false, finished = '' }) {
+  process.env.FINISHED = finished;
   process.env.TARGETS = JSON.stringify([{ repo: 'me/app', base: 'main', stage: 'live', workflows }]);
   const calls = [];
   const names = (list = []) => ({ nodes: list.map((name) => ({ name, login: name })) });
@@ -27,7 +28,7 @@ async function starts({ issues = [], pulls = [], comments = [], running = [], hu
     if (path.endsWith('/dispatches')) calls.push([path.split('/').at(-2).split('.')[0], data.inputs.number].filter(Boolean).join(' '));
     if (path.endsWith('/labels')) calls.push(`label ${data.labels}`);
     if (data.query?.includes('removeReaction')) calls.push('forget');
-    const answer = path.startsWith('repos/me/factory/actions/runs') ? { workflow_runs: running.map((display_title) => ({ display_title, status: 'queued' })) }
+    const answer = path.startsWith('repos/me/factory/actions/runs') ? { workflow_runs: running.map((display_title, id) => ({ id, display_title, status: 'queued' })) }
       : path.includes('/bug-hunt.lock.yml/runs') ? { workflow_runs: hunts.map((display_title) => ({ display_title })) }
       : path === 'graphql' ? { data: { repository } }
       : path.includes('/permission') ? { permission: path.includes('/ann/') ? 'write' : 'read' }
@@ -47,6 +48,9 @@ test('triage: new issues by people of the repository, once', async () => {
 test('build: assigned or labelled, once, three at a time, not when a pull request is open', async () => {
   assert.deepEqual(await starts({ issues: [{ number: 1, assignees: ['me'] }] }), ['build 1']);
   assert.deepEqual(await starts({ issues: [5, 4, 3, 2].map((number) => ({ number, labels: ['ready-to-build'] })) }), ['build 2', 'build 3', 'build 4']);
+  const full = { issues: [{ number: 5, assignees: ['me'] }], running: ['build me/app #2', 'build me/app #3', 'build me/app #4'] };
+  assert.deepEqual(await starts(full), []);
+  assert.deepEqual(await starts({ ...full, finished: '0' }), ['build 5'], 'the run that ends is still running when it asks');
   assert.deepEqual(await starts({ issues: [{ number: 1, assignees: ['me'], did: ['ROCKET'] }] }), []);
   assert.deepEqual(await starts({ issues: [{ number: 1, assignees: ['me'] }], pulls: [{ number: 5, body: 'Closes #1', did: ['EYES'] }] }), []);
   assert.deepEqual(await starts({ issues: [{ number: 1, labels: ['bug'], did: ['ROCKET'] }] }), ['forget']);
