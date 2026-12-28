@@ -13,7 +13,8 @@ export function Insights() {
   const [days, setDays] = useState(30);
   const since = useMemo(() => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 19) + 'Z', [days]);
   const { items, targets, loading, error } = useFactory();
-  const runs = useQuery({ queryKey: ['history', since], queryFn: () => getHistory(since) });
+  const repos = targets.map((target) => target.repo);
+  const runs = useQuery({ queryKey: ['history', since, repos], queryFn: async () => (await getHistory(since)).filter((run) => repos.includes(run.repo)), enabled: !!repos.length });
   const costs = useQuery({ queryKey: ['costs', since, runs.dataUpdatedAt], queryFn: () => getCosts(runs.data!.filter((run) => !isActive(run))), enabled: !!runs.data });
 
   const rows = runs.data && costs.data ? runNumbers(runs.data, costs.data) : [];
@@ -25,7 +26,7 @@ export function Insights() {
     <>
       <Title text="What Bob cost, and what came of it." actions={<Dropdown id="period" size="md" className="period" titleText="Period" hideLabel label="Period" items={PERIODS} itemToString={(days) => `Last ${days} days`} selectedItem={days} onChange={({ selectedItem }) => setDays(selectedItem ?? 30)} />}>Insights</Title>
       <Problem error={error ?? runs.error ?? costs.error} title="Some of this page could not be loaded" />
-      {loading || runs.isPending || (costs.isPending && !costs.error && !runs.error) ? <SkeletonText paragraph lineCount={8} /> : (
+      {loading || (runs.isPending && !!repos.length) || (costs.isPending && !!repos.length && !costs.error && !runs.error) ? <SkeletonText paragraph lineCount={8} /> : (
         <>
           <dl className="numbers">
             <div><dt>Bobcoins</dt><dd>{known ? sum(rows, (row) => row.cost).toFixed(2) : '—'}</dd></div>
@@ -41,7 +42,7 @@ export function Insights() {
             <h2 id="pulls">Bob's pull requests</h2>
             <Numbers label="Bob's pull requests" names={['Repository', 'Opened', 'Merged', 'Closed unmerged', 'Usual time from issue to merge', 'Repairs of failed checks']} rows={pulls.map((pull) => [pull.repo, pull.opened, pull.merged, pull.closed, span(pull.time), pull.repairs])} />
           </section>
-          <p className="hint">Usual time is the median. Cancelled runs count only for their cost. Pull requests are those of the current targets, among each one's 50 last changed.</p>
+          <p className="hint">Usual time is the median. Cancelled runs count only for their cost. Only current targets are shown, with their 50 last changed pull requests.</p>
         </>
       )}
     </>

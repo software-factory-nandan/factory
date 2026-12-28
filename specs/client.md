@@ -21,7 +21,7 @@ from the browser. No server, no database.
 - Such a token cannot write to another owner's repository, not even as a collaborator. A target of another owner needs a second
   token, of someone who can write there. It is used only to change that owner's targets, never to read.
 - Changes to `targets.json` are pull requests too.
-- The numbers come from GitHub's run history and the cost note on each run, so nothing is stored.
+- The numbers come from GitHub's run history and the cost note on each run, so nothing is stored. Only current targets count.
 - Stack: React, TypeScript, Vite, React Flow, `@carbon/react` 11, TanStack Query, `yaml`. Pinned.
 
 ## Steps
