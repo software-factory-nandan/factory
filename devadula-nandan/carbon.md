@@ -12,3 +12,4 @@
 - `yarn install --immutable` can stall for 30+ min in the Fetch step (cache stays ~2MB) even with the proxy vars: don't wait for it on small `packages/utilities` fixes. Check logic with temporal-polyfill in /tmp (see above) and say in the PR that jest was not run.
 - Shared `packages/utilities/src/date-picker/primitives/test-utils/temporal-mock.ts` ignores Temporal options like `overflow`: tests of parsing must import from `../../index.js` (real polyfill).
 - Carbon prettier config needs `prettier-config-carbon` (install needed); without it, format by hand (single quotes, 80 cols).
+- Reviewing a PR: MCP `pull_request_read get_files` returns nothing (integrity filter); read the change with `git diff origin/main...origin/pull/N/head` in target/.
