@@ -8,7 +8,7 @@ on them from here. Read [specs/](specs/README.md) first: they say what this does
 
 **It answers within a minute** once the [webhook](webhook/README.md) is set up.
 
-**The web client:** `cd site && npm ci && npm run dev`. Home shows what needs you, Work shows every item. See [specs/client.md](specs/client.md).
+**The web client:** <https://software-factory-nandan.github.io/factory/>, or `npm ci && npm run dev` in `site/`. Home shows what needs you, Work shows every item. See [specs/client.md](specs/client.md).
 
 **Look for work now:** `gh workflow run route.yml -R software-factory-nandan/factory`
 
