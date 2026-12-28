@@ -1,0 +1,63 @@
+# The factory
+
+```
+bug-hunt → issue → triage → [a person assigns] → build → review → [a person decides] → merge
+ (off)                                              ↑        |
+                                                    └ revise ┘   also when checks fail
+```
+
+## Stages
+
+| Workflow | Starts when | May only |
+| --- | --- | --- |
+| `bug-hunt.md` | Once a week. **Off** unless a target turns it on | Open issues, 2 at most |
+| `triage.md` | Someone who works on the target opens an issue without labels | Label and comment |
+| `build.md` | A person assigns the issue to the account, or adds `ready-to-build` | Open one draft pull request, or comment |
+| `review.md` | The factory's own pull request has no failing or running checks (once), or a person asks the account for a review | Comment on the pull request |
+| `revise.md` | A person mentions the account or requests changes, or checks fail on the factory's own pull request | Update the factory's own pull request, and comment |
+
+"The account" is the owner of this repository, `software-factory-nandan`. GitHub does not allow assigning or mentioning
+an App, so people call the account and the App `factory-nandan[bot]` does the work.
+
+## Rules
+
+- **People:** only those with write access can start work by a comment or a review. GitHub itself limits who can assign, label
+  and ask for a review. No workflow can approve or merge.
+- **Code of strangers:** nothing starts on a pull request from a fork, because Bob runs its code.
+- **Limits:** three builds at once. One run at a time per issue or pull request. Two repairs of failed checks per pull
+  request, then the label `needs-person`. A person who asks is always answered. 5 Bobcoins a run.
+- **The target's rules win:** Bob reads its `AGENTS.md`, guides and templates, and follows them.
+- **Honesty:** Bob says only what is true on GitHub. A change that was not pushed is not "done".
+- **Publishing:** gh-aw publishes what Bob asks for, never Bob himself. Secrets, and links to issues of other owners, are
+  blocked first. gh-aw's AI threat scan does not support Bob, so nothing looks for malicious code: a person reads
+  every change.
+
+## Targets
+
+`targets.json` is a list. Each entry has:
+
+| Field | Meaning |
+| --- | --- |
+| `repo` | `owner/name`. Public, because the logs here are |
+| `base` | The branch to build from |
+| `stage` | `live`, or `staged`: Bob does the work and publishes nothing |
+| `workflows` | The workflows that are on |
+| `setup`, `test` | Commands |
+| `notes` | What Bob must know that the target's own guides do not say |
+
+## Starting work
+
+GitHub does not tell this repository what happens in another one. So `route.js` looks every five minutes and starts what is
+due. It stores nothing. On GitHub, 👀 means seen, 🚀 means building, and the labels `repair-1` and `repair-2` count repairs. Taking
+back an assignment and giving it again builds again.
+
+## Acceptance criteria
+
+1. Each row of the table of stages starts its workflow, once.
+2. A workflow that a target does not list never starts there.
+3. A stranger, a bot, a fork and a private repository start nothing.
+4. A fourth build waits. A third repair becomes `needs-person`.
+5. Two calls on the same pull request run one after the other.
+6. Every compiled workflow scans for secrets before it publishes, and publishes nothing unless the target is `live`.
+7. On a real target: an issue becomes a draft pull request that follows the target's template, gets a review, and is changed on
+   request.

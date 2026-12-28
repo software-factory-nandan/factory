@@ -1,33 +1,25 @@
-# Starts the workers. No AI here: router/decide.js holds the rules, router/route.js talks to GitHub.
+# Looks for people calling @software-factory-nandan in the targets, and starts Bob. An 👀 means "seen".
 name: Route
 on:
-  schedule: [{ cron: "*/15 * * * *" }] # everything happens in the targets, which cannot notify this repository
+  schedule: [{ cron: "*/5 * * * *" }] # GitHub does not tell this repository what happens in the targets
   workflow_dispatch:
-    inputs:
-      dry_run: { description: "Only print what would happen", type: boolean, default: false }
+    inputs: { dry_run: { type: boolean, default: false } }
 permissions: { contents: read, actions: write }
 concurrency: { group: route }
 jobs:
   route:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 24 }
       - id: app
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
           private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-          permission-contents: read
-          permission-issues: write
-          permission-pull-requests: write
-          permission-checks: read
-      - run: node router/route.js
+      - run: node route.js
         env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
           GITHUB_TOKEN: ${{ github.token }}
-          TARGET_TOKEN: ${{ steps.app.outputs.token }}
-          APP_SLUG: ${{ steps.app.outputs.app-slug }}
           DRY_RUN: ${{ inputs.dry_run }}
