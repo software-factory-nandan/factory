@@ -34,6 +34,7 @@ On #${{ github.event.inputs.number }}, someone wrote to you: ${{ github.event.in
 1. Read that comment or review, and the conversation around it.
 2. Do what they ask, or answer. If you think it is wrong, say why instead. If they ask about failed checks, read the logs of those checks.
 3. To change the pull request, check out its branch, commit and push. You may change only pull requests that you opened.
-4. Reply once, where they wrote, in a few sentences. If they had requested changes, ask them for a new review.
+4. Reply once, where they wrote, in a few sentences.
+5. If they had requested changes, request their review again with `add_reviewer`. Asking in a comment does not put it on their list.
 
 If they corrected how you work, save that in your memory.

@@ -61,5 +61,6 @@ person can correct them like any file. Gitleaks does not see them, so Bob is tol
 1. Each row of the table of workflows starts its workflow, once, within a minute.
 2. A stranger, a bot, a fork and an account that is not allowed start nothing.
 3. An issue becomes a draft pull request that follows the target's template, gets a review by the subagents, and is changed on request.
+   Whoever requested the changes is then a requested reviewer again.
 4. A correction by a person is in `memory/bob` after the run, and the next run uses it.
 5. Every compiled workflow is up to date, and looks for secrets before it publishes.
