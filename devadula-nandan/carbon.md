@@ -1,0 +1,2 @@
+- `yarn install --immutable` crashed in the review sandbox (node v24 here, `.nvmrc` wants 26.x), so tests could not run; review by reading the diff.
+- Carbon AGENTS.md: React and web-components are a dual flagship, so check parity in both packages.
