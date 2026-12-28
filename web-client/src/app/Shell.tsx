@@ -7,7 +7,7 @@ import {
   Button, ContentSwitcher, GlobalTheme, Header, HeaderMenuButton, HeaderName, IconButton, Popover, PopoverContent, ScrollGradient, SideNav,
   SideNavDivider, SideNavItems, SideNavLink, SkipToContent, Switch, Toggle, UserAvatar, VStack,
 } from '@carbon/react';
-import { Activity, Dashboard, Flow, Laptop, Moon, Notebook, Notification, Sun, TaskApproved } from '@carbon/icons-react';
+import { Activity, Dashboard, Flow, Laptop, Moon, Notebook, Notification, Settings, Sun, TaskApproved } from '@carbon/icons-react';
 import { FRAME_ID, Helper, Logo } from '../components/parts.tsx';
 import { ErrorPage } from '../components/ErrorPage.tsx';
 import { FACTORY, isLive, type Decision } from '../lib/factory.ts';
@@ -18,6 +18,7 @@ import { MemoryPage } from '../pages/Memory.tsx';
 import { OverviewPage } from '../pages/Overview.tsx';
 import { RunPage } from '../pages/Run.tsx';
 import { RunsPage } from '../pages/Runs.tsx';
+import { SettingsPage } from '../pages/Settings.tsx';
 import { WorkflowPage } from '../pages/Workflow.tsx';
 import { WorkflowsPage } from '../pages/Workflows.tsx';
 
@@ -62,6 +63,7 @@ export function Shell() {
             <Route path="/workflows" element={<WorkflowsPage />} />
             <Route path="/workflows/:id" element={<WorkflowPage />} />
             <Route path="/memory" element={<MemoryPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<ErrorPage status={404} back={[{ text: 'Go to the overview', to: '/' }]} />} />
           </Routes></ScrollGradient>
         </main>
@@ -92,6 +94,7 @@ function Nav({ open, drawer, expanded, onClose }: { open: number; drawer: boolea
         {link('/workflows', 'Workflows', Flow)}
         <SideNavDivider />
         {link('/memory', 'Memory', Notebook)}
+        {link('/settings', 'Settings', Settings)}
       </SideNavItems>
     </SideNav>
   );

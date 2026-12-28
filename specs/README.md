@@ -32,10 +32,20 @@ The web client has its own spec: [web-client.md](web-client.md).
 1. **Do it as gh-aw documents it.** Before writing code, look for what gh-aw has. A deviation is listed below, with its reason.
 2. **People decide.** No workflow can approve or merge.
 3. **Bob never writes.** He runs read-only, and gh-aw publishes what he asks for, with a token for that one target.
-4. **The webhook decides only which workflow starts.** It checks GitHub's signature, lets in only the accounts in `ALLOWED_OWNERS`, and
+4. **The webhook decides only which workflow starts.** It checks GitHub's signature, lets in only the accounts in the settings, and
    ignores strangers, bots and forks. The team is GitHub's owner, member or collaborator.
 5. **Labels:** only those the target has. gh-aw refuses others.
-6. **Limits:** 5 Bobcoins a run, and one run at a time for a workflow on the same issue or pull request. Others wait.
+6. **Limits:** the settings cap what a run may spend, and one run at a time for a workflow on the same issue or pull request. Others wait.
+
+## Settings
+
+`settings.json` holds what gh-aw has no place for. It is read when a run or an event starts, so a change counts from the next one and needs no
+compiling.
+
+| Setting | What it does | Read by |
+| --- | --- | --- |
+| `maxBobcoins` | The most a run may spend. Without a valid number no run starts | Bob's harness, in `shared/bob.md` |
+| `owners` | The accounts whose repositories may use the factory | The webhook |
 
 ## Subagents and MCP servers
 

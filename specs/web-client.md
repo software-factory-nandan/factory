@@ -14,6 +14,7 @@ workflow files, the pull requests and the memory. It is a static site in `web-cl
 | Workflows | Each workflow, and whether it is on | Turn it on or off |
 | A workflow | Its file as a graph: start, memory, Bob, his subagents, MCP servers and limits, the checks, what he may publish | Run it, or edit it on GitHub |
 | Memory | The files on `memory/bob` | Edit one on GitHub |
+| Settings | `settings.json`, as a form | Save it, as a commit by that person on `main`. If someone else changed it meanwhile, nothing is saved |
 
 ## Rules
 

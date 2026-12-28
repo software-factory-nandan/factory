@@ -3,15 +3,15 @@ import { createHmac } from 'node:crypto';
 import { test } from 'node:test';
 import worker from './worker.js';
 
-const env = { WEBHOOK_SECRET: 's3cret', GITHUB_TOKEN: 't', FACTORY: 'me/factory', ACCOUNT: 'bob', APP: 'app[bot]', ALLOWED_OWNERS: 'ann me' };
+const env = { WEBHOOK_SECRET: 's3cret', GITHUB_TOKEN: 't', FACTORY: 'me/factory', ACCOUNT: 'bob', APP: 'app[bot]' };
 const repository = { name: 'shop', full_name: 'ann/shop', owner: { login: 'ann' } };
 const sender = { type: 'User' };
 const by = (login, more) => ({ number: 7, user: { login }, author_association: 'OWNER', head: { repo: { full_name: 'ann/shop' } }, ...more });
 const says = (body, more) => ({ body, author_association: 'OWNER', html_url: 'link', ...more });
 
-async function ring(event, payload, { secret = 's3cret', signature, answer = 204, vars = env } = {}) {
+async function ring(event, payload, { secret = 's3cret', signature, answer = 204, vars = env, settings = Response.json({ owners: ['Ann', 'me'] }) } = {}) {
   let started;
-  globalThis.fetch = async (url, { body }) => { started = { workflow: url.match(/workflows\/(.+)\.lock/)[1], ...JSON.parse(body).inputs }; return new Response(null, { status: answer }); };
+  globalThis.fetch = async (url, { body }) => { if (url.endsWith('/contents/settings.json')) return settings; started = { workflow: url.match(/workflows\/(.+)\.lock/)[1], ...JSON.parse(body).inputs }; return new Response(null, { status: answer }); };
   const body = JSON.stringify({ repository, sender, ...payload });
   const headers = { 'x-github-event': event, 'x-hub-signature-256': signature ?? `sha256=${createHmac('sha256', secret).update(body).digest('hex')}` };
   const { status } = await worker.fetch(new Request('https://x', { method: 'POST', headers, body }), vars);
@@ -52,6 +52,7 @@ test('refuses calls that GitHub did not sign, and says when GitHub refuses', asy
     assert.deepEqual(await ring('issues', payload, options), { status: 401, started: undefined });
   assert.equal((await worker.fetch(new Request('https://x'), env)).status, 405);
   assert.equal((await ring('issues', payload, { answer: 403 })).status, 502);
+  assert.deepEqual(await ring('issues', payload, { settings: new Response('', { status: 500 }) }), { status: 502, started: undefined });
 });
 
 test('swaps a sign-in code for a token, for the web client only', async () => {

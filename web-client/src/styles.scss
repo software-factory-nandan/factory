@@ -329,3 +329,7 @@ $categories: (trigger: blue, context: teal, agent: purple, logic: cyan, action: 
   .toolbar:has(> .cds--dropdown__wrapper) > .toolbar__search { flex-basis: 100%; }
   .toolbar > .cds--dropdown__wrapper { flex: 1 1 0; min-inline-size: 0; margin-inline-start: 0; }
 }
+
+// ---------- settings ----------
+// One column of fields, as wide as a line of text reads well.
+.settings .cds--form { max-inline-size: 40rem; }

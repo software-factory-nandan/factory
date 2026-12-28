@@ -41,8 +41,6 @@ engine:
         - --accept-license
         - --log-level
         - error
-        - --max-cost
-        - "5"
       step-name: Execute Bob Shell
       model-env-var: GH_AW_BOB_MODEL
       mcp-config-env-var: GH_AW_MCP_CONFIG
@@ -69,6 +67,10 @@ engine:
         if (!env.BOB_API_KEY && env.SECRET_BOB_API_KEY) env.BOB_API_KEY = env.SECRET_BOB_API_KEY;
         if (!env.BOB_API_KEY) throw new Error("the BOB_API_KEY secret is not set");
         if (!env.GH_AW_PROMPT) throw new Error("GH_AW_PROMPT is required");
+        // The most a run may spend. See specs/README.md → Settings.
+        const { maxBobcoins } = JSON.parse(readFileSync(`${env.GITHUB_WORKSPACE}/settings.json`, "utf8"));
+        if (!Number.isInteger(maxBobcoins) || maxBobcoins < 1) throw new Error("settings.json has no valid maxBobcoins");
+        args.push("--max-cost", String(maxBobcoins));
         // The prompt goes in on stdin: it is too long, and too private, for a command line.
         const result = spawnSync(command, args, { input: readFileSync(env.GH_AW_PROMPT), stdio: ["pipe", "inherit", "inherit"], env });
         if (result.error) throw result.error;
@@ -133,5 +135,5 @@ engine:
 <!--
 IBM Bob as a gh-aw engine. Import this file and set `engine: { id: bob }`.
 It needs the `BOB_API_KEY` secret (an Inference key from bob.ibm.com) and `bob.ibm.com` hosts in `network.allowed`.
-Modelled on GitHub's own shared/cursor.md. Bob picks its model itself; `--max-cost` caps a run in Bobcoins.
+Modelled on GitHub's own shared/cursor.md. Bob picks its model itself; `settings.json` caps a run in Bobcoins.
 -->

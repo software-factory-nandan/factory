@@ -29,6 +29,15 @@ export function route(event, payload, { ACCOUNT, APP }) {
     return { workflow: 'fixer', number: pull.number, reason: review.html_url };
 }
 
+// Whose repositories may use the factory: settings.json, as it is on GitHub now.
+async function mayUse(owner, env) {
+  const answer = await fetch(`https://api.github.com/repos/${env.FACTORY}/contents/settings.json`, {
+    headers: { authorization: `Bearer ${env.GITHUB_TOKEN}`, accept: 'application/vnd.github.raw+json', 'user-agent': 'factory-webhook' },
+  });
+  if (!answer.ok) throw new Error(`GitHub answered ${answer.status} for the settings`);
+  return (await answer.json()).owners.some((name) => name.toLowerCase() === owner.toLowerCase());
+}
+
 const bytes = (hex) => Uint8Array.from(hex.match(/../g), (pair) => parseInt(pair, 16));
 
 async function signed(body, header, secret) {
@@ -63,9 +72,11 @@ export default {
 
     const payload = JSON.parse(new TextDecoder().decode(body));
     const owner = payload.repository?.owner.login;
-    if (!env.ALLOWED_OWNERS.split(' ').includes(owner)) return new Response('This account may not use the factory');
-    const start = route(request.headers.get('x-github-event'), payload, env);
+    const start = owner && route(request.headers.get('x-github-event'), payload, env);
     if (!start) return new Response('Nothing to do');
+    try {
+      if (!(await mayUse(owner, env))) return new Response('This account may not use the factory');
+    } catch (e) { return new Response(e.message, { status: 502 }); }
 
     const { workflow, number, reason } = start;
     const answer = await fetch(`https://api.github.com/repos/${env.FACTORY}/actions/workflows/${workflow}.lock.yml/dispatches`, {

@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { QueryClient, useMutation, useQuery } from '@tanstack/react-query';
 import { APP, FACTORY, isLive, MEMORY, parseDecision, parseRun, toStatus, workflowIdOf, type Job, type RawIssue, type RawRun, type Run } from './factory.ts';
+import { settingsText, type Settings } from './settings.ts';
 import { importsOf, readWorkflow, type Workflow } from './workflow.ts';
 
 // ---------- the token: shared by this browser's tabs, until the person signs out or GitHub ends it ----------
@@ -182,6 +183,26 @@ export const useMemory = () => useQuery({
   },
 });
 export const memoryEditUrl = (path: string) => `https://github.com/${FACTORY}/edit/${MEMORY}/${path}`;
+
+export type SettingsFile = { settings: Settings; sha: string };
+export const useSettings = () => useQuery({
+  queryKey: ['settings'], staleTime: 30_000,
+  queryFn: async (): Promise<SettingsFile> => {
+    const { content, sha } = await api<{ content: string; sha: string }>(`repos/${FACTORY}/contents/settings.json?ref=main`);
+    return { settings: JSON.parse(atob(content)) as Settings, sha };
+  },
+});
+/** Commits the settings, unless someone else changed them since this person read them. */
+export async function saveSettings(settings: Settings, sha: string) {
+  try {
+    const { content } = await api<{ content: { sha: string } }>(`repos/${FACTORY}/contents/settings.json`, {
+      method: 'PUT', body: { message: 'chore: change the settings', content: btoa(settingsText(settings)), sha, branch: 'main' },
+    });
+    queryClient.setQueryData(['settings'], { settings, sha: content.sha });
+  } catch (e) {
+    throw e instanceof GitHubError && e.status === 409 ? new Error('Someone else changed the settings. Discard your changes to see theirs.') : e;
+  }
+}
 
 /** Something a person does on GitHub from here; what the pages show is asked again after it. */
 export const useAction = <A extends unknown[], R>(action: (...args: A) => Promise<R>) =>

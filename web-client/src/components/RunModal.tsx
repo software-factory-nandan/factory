@@ -2,13 +2,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { InlineNotification, Modal, SkeletonText, TextInput, VStack } from '@carbon/react';
-import { startWorkflow, useAction, useRuns, useWorkflow, type WorkflowInfo } from '../lib/github.ts';
+import { startWorkflow, useAction, useRuns, useSettings, useWorkflow, type WorkflowInfo } from '../lib/github.ts';
 
 export function RunModal({ open, workflow, onClose }: { open: boolean; workflow: WorkflowInfo; onClose: () => void }) {
   const inputs = useWorkflow(workflow.id);
   // The repository worked on last is the likely one.
   const [owner, repo] = useRuns().data?.[0]?.target.split('/') ?? [];
   const [typed, setTyped] = useState<Record<string, string>>({});
+  const coins = useSettings().data?.settings.maxBobcoins;
   const navigate = useNavigate();
   const start = useAction(startWorkflow);
   const value = (name: string) => typed[name] ?? { owner, repo }[name] ?? '';
@@ -20,7 +21,7 @@ export function RunModal({ open, workflow, onClose }: { open: boolean; workflow:
     <Modal open={open} modalLabel="Run workflow" modalHeading={workflow.name} primaryButtonText={start.isPending ? 'Starting' : 'Run'} secondaryButtonText="Cancel"
       primaryButtonDisabled={!ready || start.isPending} onRequestClose={onClose} onRequestSubmit={submit}>
       <VStack gap={6}>
-        <p className="cds--type-body-01">Bob starts for real: he may spend up to 5 Bobcoins, and write to the repository as this workflow allows.</p>
+        <p className="cds--type-body-01">Bob starts for real: he may spend {coins ? `up to ${coins}` : 'some'} Bobcoins, and write to the repository as this workflow allows.</p>
         {inputs.isPending && <SkeletonText paragraph lineCount={3} />}
         {fields.map((f, i) => (
           <TextInput key={f.name} id={`input-${f.name}`} labelText={f.required ? f.description : `${f.description} (optional)`} value={value(f.name)} autoComplete="off"
