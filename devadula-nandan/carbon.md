@@ -7,3 +7,5 @@
 - git commit needs `git -c user.name=... -c user.email=...` (no identity set); the husky hook runs prettier and oxlint on staged files.
 - commitlint rejects commit headers over 72 characters: keep the message short.
 - Run `yarn prettier --write <files>` from the repo root after `yarn install` (npx prettier fails: missing prettier-config-carbon).
+- Bug hunting without a full install: `npm install temporal-polyfill` in /tmp/gh-aw/agent, copy a pure `.ts` file as `.mts`, run `node --experimental-strip-types` (Node 24). Good for packages/utilities logic.
+- Bug issues use `.github/ISSUE_TEMPLATE/BUG_REPORT.yaml` sections (Package, Package version, Description, Reproduction/example, Steps to reproduce, Suggested Severity, Project name) and label `type: bug 🐛`.
