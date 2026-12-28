@@ -1,5 +1,5 @@
 ---
-description: Looks for real bugs that nobody has reported.
+description: Looks for real bugs that nobody has reported yet.
 run-name: "bug-hunter ${{ inputs.owner }}/${{ inputs.repo }}"
 on:
   workflow_dispatch:
