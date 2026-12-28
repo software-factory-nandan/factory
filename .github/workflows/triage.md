@@ -1,7 +1,7 @@
 ---
 name: "Bob: Triage"
 description: A new issue. Bob labels it and asks for what is missing.
-run-name: "triager ${{ inputs.owner }}/${{ inputs.repo }} #${{ inputs.number }}"
+run-name: "triage ${{ inputs.owner }}/${{ inputs.repo }} #${{ inputs.number }}"
 on:
   workflow_dispatch:
     inputs:
@@ -10,7 +10,7 @@ on:
       number: { description: "Issue or pull request", required: true, type: string }
 permissions: { contents: read, issues: read, pull-requests: read, actions: read }
 concurrency:
-  group: triager-${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}-${{ github.event.inputs.number }}
+  group: triage-${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}-${{ github.event.inputs.number }}
   queue: max
   job-discriminator: ${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}-${{ github.event.inputs.number }}
 engine: { id: bob }

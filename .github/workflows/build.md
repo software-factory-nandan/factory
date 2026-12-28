@@ -1,7 +1,7 @@
 ---
 name: "Bob: Build"
 description: An issue was assigned to the account. Bob builds it.
-run-name: "builder ${{ inputs.owner }}/${{ inputs.repo }} #${{ inputs.number }}"
+run-name: "build ${{ inputs.owner }}/${{ inputs.repo }} #${{ inputs.number }}"
 on:
   workflow_dispatch:
     inputs:
@@ -10,7 +10,7 @@ on:
       number: { description: "Issue or pull request", required: true, type: string }
 permissions: { contents: read, issues: read, pull-requests: read, actions: read }
 concurrency:
-  group: builder-${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}-${{ github.event.inputs.number }}
+  group: build-${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}-${{ github.event.inputs.number }}
   queue: max
   job-discriminator: ${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}-${{ github.event.inputs.number }}
 engine: { id: bob }

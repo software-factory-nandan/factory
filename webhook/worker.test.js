@@ -20,13 +20,13 @@ async function ring(event, payload, { secret = 's3cret', signature, answer = 204
 const starts = async (...call) => (await ring(...call)).started?.workflow;
 
 test('starts the right workflow, in the right repository', async () => {
-  assert.deepEqual((await ring('issues', { action: 'assigned', assignee: { login: 'bob' }, issue: by('eve') })).started, { workflow: 'builder', owner: 'ann', repo: 'shop', number: '7' });
-  assert.equal(await starts('issues', { action: 'opened', issue: by('ann') }), 'triager');
-  assert.equal(await starts('pull_request', { action: 'opened', pull_request: by('app[bot]'), sender: { type: 'Bot' } }), 'reviewer');
-  assert.equal(await starts('pull_request', { action: 'review_requested', requested_reviewer: { login: 'bob' }, pull_request: by('ann') }), 'reviewer');
+  assert.deepEqual((await ring('issues', { action: 'assigned', assignee: { login: 'bob' }, issue: by('eve') })).started, { workflow: 'build', owner: 'ann', repo: 'shop', number: '7' });
+  assert.equal(await starts('issues', { action: 'opened', issue: by('ann') }), 'triage');
+  assert.equal(await starts('pull_request', { action: 'opened', pull_request: by('app[bot]'), sender: { type: 'Bot' } }), 'review');
+  assert.equal(await starts('pull_request', { action: 'review_requested', requested_reviewer: { login: 'bob' }, pull_request: by('ann') }), 'review');
   assert.equal((await ring('issue_comment', { action: 'created', issue: by('ann'), comment: says('@bob why?') })).started.reason, 'link');
-  assert.equal(await starts('pull_request_review_comment', { action: 'created', pull_request: by('app[bot]'), comment: says('@bob rename') }), 'fixer');
-  assert.equal(await starts('pull_request_review', { action: 'submitted', pull_request: by('app[bot]'), review: says('', { state: 'changes_requested' }) }), 'fixer');
+  assert.equal(await starts('pull_request_review_comment', { action: 'created', pull_request: by('app[bot]'), comment: says('@bob rename') }), 'tag');
+  assert.equal(await starts('pull_request_review', { action: 'submitted', pull_request: by('app[bot]'), review: says('', { state: 'changes_requested' }) }), 'tag');
 });
 
 test('starts nothing for strangers, bots, forks and other people\'s pull requests', async () => {

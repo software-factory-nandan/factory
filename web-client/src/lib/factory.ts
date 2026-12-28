@@ -12,7 +12,7 @@ export interface Run {
   id: string;
   /** The run's number within its workflow. */
   number: number;
-  /** The workflow's file name without its ending, e.g. `builder`. */
+  /** The workflow's file name without its ending, e.g. `build`. */
   workflowId: string;
   workflowName: string;
   status: Status;
@@ -38,11 +38,11 @@ export function toStatus(status: string | null, conclusion: string | null): Stat
   return status === 'in_progress' ? 'running' : 'queued';
 }
 
-/** `builder.lock.yml` is workflow `builder`; anything else (CI, Pages) is not one of Bob's. */
+/** `build.lock.yml` is workflow `build`; anything else (CI, Pages) is not one of Bob's. */
 export const workflowIdOf = (path: string) => /([^/]+)\.lock\.yml(?:@.*)?$/.exec(path)?.[1];
 
 /**
- * A run of one of Bob's workflows, whose title says what it works on: `builder owner/repo #10`. GitHub gives that title as
+ * A run of one of Bob's workflows, whose title says what it works on: `build owner/repo #10`. GitHub gives that title as
  * the run's name too, so the workflow's own name comes from the list of workflows (`names`, by id).
  */
 export function parseRun(raw: RawRun, names: Record<string, string>): Run | undefined {

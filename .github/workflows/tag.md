@@ -1,7 +1,7 @@
 ---
 name: "Bob: Tag"
 description: A person mentioned the account or requested changes. Bob answers, and changes his pull request if needed.
-run-name: "fixer ${{ inputs.owner }}/${{ inputs.repo }} #${{ inputs.number }}"
+run-name: "tag ${{ inputs.owner }}/${{ inputs.repo }} #${{ inputs.number }}"
 on:
   workflow_dispatch:
     inputs:
@@ -11,7 +11,7 @@ on:
       reason: { description: "Link to the comment or review", required: true, type: string }
 permissions: { contents: read, issues: read, pull-requests: read, actions: read }
 concurrency:
-  group: fixer-${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}-${{ github.event.inputs.number }}
+  group: tag-${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}-${{ github.event.inputs.number }}
   queue: max
   job-discriminator: ${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}-${{ github.event.inputs.number }}
 engine: { id: bob }

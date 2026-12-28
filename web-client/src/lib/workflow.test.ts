@@ -24,7 +24,7 @@ test('every workflow has a start, Bob, a check and something to publish, all con
 });
 
 test('the reviewer has its team and its MCP server, and Bob keeps only his own prompt', () => {
-  const wf = load('reviewer');
+  const wf = load('review');
   assert.deepEqual(wf.steps.filter((s) => s.id.startsWith('agent-')).map((s) => s.title), ['code-reviewer', 'security-reviewer', 'ux-reviewer']);
   assert.equal(wf.steps.find((s) => s.title === 'code-reviewer')!.type, 'Finds wrong behaviour and missing tests');
   assert.match(wf.steps.find((s) => s.title === 'security-reviewer')!.text!, /^Look for input[\s\S]*could use it\.$/);
@@ -34,17 +34,17 @@ test('the reviewer has its team and its MCP server, and Bob keeps only his own p
 
 const job = (name: string, status: Job['status'], steps: Job['steps'] = []): Job => ({ id: 1, name, status, steps, url: '' });
 test("a run's jobs become its steps' states", () => {
-  const wf = load('reviewer');
+  const wf = load('review');
   const scan = wf.steps.find((s) => s.id === 'check-0')!.title;
   const states = stepStates(wf, [job('activation', 'done'), job('agent', 'done'), job('safe_outputs', 'failed', [{ name: scan, status: 'failed' }, { name: 'Process Safe Outputs', status: 'skipped' }])]);
   assert.deepEqual(states, { start: 'done', agent: 'done', 'check-0': 'failed', publish: 'skipped', learn: 'pending' });
 });
 
 test("runs are read from their names, and only Bob's", () => {
-  const raw = { id: 7, run_number: 3, path: '.github/workflows/builder.lock.yml', display_title: 'builder a/b.c #10', html_url: 'u', head_sha: 's', status: 'completed', conclusion: 'failure', created_at: '2026-12-28T15:00:00Z', updated_at: '2026-12-28T15:05:00Z' };
-  const run = parseRun(raw, { builder: 'Build an issue' })!;
-  assert.deepEqual([run.workflowId, run.workflowName, run.target, run.issue, run.status], ['builder', 'Build an issue', 'a/b.c', 10, 'failed']);
-  assert.equal(parseRun({ ...raw, display_title: 'bug-hunter a/b' }, {})!.issue, undefined);
+  const raw = { id: 7, run_number: 3, path: '.github/workflows/build.lock.yml', display_title: 'build a/b.c #10', html_url: 'u', head_sha: 's', status: 'completed', conclusion: 'failure', created_at: '2026-12-28T15:00:00Z', updated_at: '2026-12-28T15:05:00Z' };
+  const run = parseRun(raw, { build: 'Build an issue' })!;
+  assert.deepEqual([run.workflowId, run.workflowName, run.target, run.issue, run.status], ['build', 'Build an issue', 'a/b.c', 10, 'failed']);
+  assert.equal(parseRun({ ...raw, display_title: 'hunt a/b' }, {})!.issue, undefined);
   assert.equal(parseRun({ ...raw, path: '.github/workflows/ci.yml' }, {}), undefined);
 });
 

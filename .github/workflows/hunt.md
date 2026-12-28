@@ -1,7 +1,7 @@
 ---
 name: "Bob: Hunt"
 description: Looks for real bugs that nobody has reported.
-run-name: "bug-hunter ${{ inputs.owner }}/${{ inputs.repo }}"
+run-name: "hunt ${{ inputs.owner }}/${{ inputs.repo }}"
 on:
   workflow_dispatch:
     inputs:
@@ -9,7 +9,7 @@ on:
       repo: { description: "Name of the repository", required: true, type: string }
 permissions: { contents: read, issues: read, pull-requests: read, actions: read }
 concurrency:
-  group: bug-hunter-${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}
+  group: hunt-${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}
   queue: max
   job-discriminator: ${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}
 engine: { id: bob }

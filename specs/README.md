@@ -17,11 +17,11 @@ flowchart LR
 
 | Workflow | Starts when | May only |
 | --- | --- | --- |
-| `triager` | Someone of the team opens an issue | Label and comment |
-| `builder` | An issue is assigned to `software-factory-nandan` | Open one draft pull request, or comment |
-| `reviewer` | Bob opens a pull request, or a person asks the account for a review | Comment on the pull request |
-| `fixer` | Someone of the team mentions the account, or requests changes on Bob's pull request | Update that pull request, and comment |
-| `bug-hunter` | A person starts it | Open issues, 2 at most |
+| `triage` | Someone of the team opens an issue | Label and comment |
+| `build` | An issue is assigned to `software-factory-nandan` | Open one draft pull request, or comment |
+| `review` | Bob opens a pull request, or a person asks the account for a review | Comment on the pull request |
+| `tag` | Someone of the team mentions the account, or requests changes on Bob's pull request | Update that pull request, and comment |
+| `hunt` | A person starts it | Open issues, 2 at most |
 
 Each can also be started by hand, with the repository and number. On GitHub, Bob's workflows are named `Bob: …`, and the jobs that check and
 publish this repository `Factory: …`.
@@ -50,7 +50,7 @@ compiling.
 
 ## Subagents and MCP servers
 
-`reviewer.md` has its team in it: `code-reviewer`, `security-reviewer` and `ux-reviewer`, as gh-aw's
+`review.md` has its team in it: `code-reviewer`, `security-reviewer` and `ux-reviewer`, as gh-aw's
 [inline subagents](https://github.github.com/gh-aw/reference/inline-sub-agents/). An MCP server is one file in `shared/mcp/`, with the tools it
 may use, all read-only. It serves the whole workflow, not one subagent.
 

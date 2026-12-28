@@ -11,22 +11,22 @@ export function route(event, payload, { ACCOUNT, APP }) {
   const team = (item) => sender.type === 'User' && TEAM.includes(item.author_association);
   const mentions = (item) => new RegExp(`(?<![\\w/-])@${ACCOUNT}(?![\\w-])`, 'i').test(item.body ?? '');
 
-  if (event === 'issues' && action === 'opened' && team(issue)) return { workflow: 'triager', number: issue.number };
-  if (event === 'issues' && action === 'assigned' && payload.assignee.login === ACCOUNT) return { workflow: 'builder', number: issue.number };
+  if (event === 'issues' && action === 'opened' && team(issue)) return { workflow: 'triage', number: issue.number };
+  if (event === 'issues' && action === 'assigned' && payload.assignee.login === ACCOUNT) return { workflow: 'build', number: issue.number };
 
   if (event === 'pull_request') {
     if (pull.head.repo?.full_name !== repository.full_name) return; // Bob runs the code, so never that of a fork
-    if (action === 'opened' && bobs(pull)) return { workflow: 'reviewer', number: pull.number };
-    if (action === 'review_requested' && payload.requested_reviewer?.login === ACCOUNT) return { workflow: 'reviewer', number: pull.number };
+    if (action === 'opened' && bobs(pull)) return { workflow: 'review', number: pull.number };
+    if (action === 'review_requested' && payload.requested_reviewer?.login === ACCOUNT) return { workflow: 'review', number: pull.number };
   }
 
   // Bob answers on any issue, but only on the pull requests he opened.
   if (event === 'issue_comment' && action === 'created' && team(comment) && mentions(comment) && (!issue.pull_request || bobs(issue)))
-    return { workflow: 'fixer', number: issue.number, reason: comment.html_url };
+    return { workflow: 'tag', number: issue.number, reason: comment.html_url };
   if (event === 'pull_request_review_comment' && action === 'created' && team(comment) && mentions(comment) && bobs(pull))
-    return { workflow: 'fixer', number: pull.number, reason: comment.html_url };
+    return { workflow: 'tag', number: pull.number, reason: comment.html_url };
   if (event === 'pull_request_review' && action === 'submitted' && team(review) && review.state === 'changes_requested' && bobs(pull))
-    return { workflow: 'fixer', number: pull.number, reason: review.html_url };
+    return { workflow: 'tag', number: pull.number, reason: review.html_url };
 }
 
 // Whose repositories may use the factory: settings.json, as it is on GitHub now.

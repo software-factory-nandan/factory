@@ -27,7 +27,7 @@ test('writing back what was read leaves every file the same to the letter, and n
 });
 
 test('an edit changes only its own lines', () => {
-  const s = read('reviewer');
+  const s = read('review');
   assert.deepEqual(diff(s, setKey(s, ['timeout-minutes'], 20)), [['timeout-minutes: 30'], ['timeout-minutes: 20']]);
   assert.deepEqual(diff(s, setKey(s, ['description'], 'Bugs: finds "them" # all')).map((l) => l.length), [1, 1]);
   assert.equal(readFile(setKey(s, ['description'], 'Bugs: finds "them" # all')).front.description, 'Bugs: finds "them" # all');
@@ -68,7 +68,7 @@ test('other ways to write the same YAML are edited too', () => {
 });
 
 test('subagents are added, changed and taken out, keeping what the editor does not show', () => {
-  const s = read('reviewer');
+  const s = read('review');
   const more = addSubagent(s, 'tester');
   assert.equal(readBody(readFile(more).body).blocks.length, 4);
   assert.deepEqual(problems(more).map((p) => p.step), ['agent-3', 'agent-3']);

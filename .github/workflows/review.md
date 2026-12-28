@@ -1,7 +1,7 @@
 ---
 name: "Bob: Review"
 description: A pull request by the factory was opened, or a person asked for a review. A team of subagents reviews it.
-run-name: "reviewer ${{ inputs.owner }}/${{ inputs.repo }} #${{ inputs.number }}"
+run-name: "review ${{ inputs.owner }}/${{ inputs.repo }} #${{ inputs.number }}"
 on:
   workflow_dispatch:
     inputs:
@@ -10,7 +10,7 @@ on:
       number: { description: "Issue or pull request", required: true, type: string }
 permissions: { contents: read, issues: read, pull-requests: read, actions: read }
 concurrency:
-  group: reviewer-${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}-${{ github.event.inputs.number }}
+  group: review-${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}-${{ github.event.inputs.number }}
   queue: max
   job-discriminator: ${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}-${{ github.event.inputs.number }}
 engine: { id: bob }
