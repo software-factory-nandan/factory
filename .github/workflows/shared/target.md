@@ -23,13 +23,18 @@ safe-outputs:
     owner: ${{ github.event.inputs.owner }}
     repositories: ["${{ github.event.inputs.repo }}"] # a token for this repository only
   allowed-github-references: [repo] # so Bob's text links to no other repository's issues
+  runs-on: ubuntu-latest # the small default machine has no Docker
   threat-detection:
     engine: false # gh-aw's AI scan needs a Copilot, Claude or Codex key. See specs/README.md
-    steps:
-      - name: Look for secrets in what Bob wants to publish
-        run: |
-          docker run --rm --network none -v /tmp/gh-aw/threat-detection:/scan:ro \
-            ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f dir /scan --redact --no-banner
+  steps: # these run before anything is published, and stop it if they fail
+    - name: Look for secrets in what Bob wants to publish
+      run: |
+        mkdir /tmp/scan
+        find /tmp/gh-aw \( -name agent_output.json -o -name '*.patch' -o -name '*.bundle' \) -exec cp {} /tmp/scan/ \;
+        test -s /tmp/scan/agent_output.json
+        if ls /tmp/scan/*.bundle 2> /dev/null; then echo "::error::A bundle cannot be scanned"; exit 1; fi
+        docker run --rm --network none -v /tmp/scan:/scan:ro \
+          ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f dir /scan --redact --no-banner
 ---
 
 You are Bob, a teammate on `${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}`. People call you `@software-factory-nandan`. The repository is in

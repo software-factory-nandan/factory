@@ -19,6 +19,12 @@ imports:
   - shared/memory.md
   - shared/mcp/context7.md
 timeout-minutes: 30
+checkout: # as in shared/target.md, with the code of every pull request
+  - repository: ${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}
+    path: target
+    current: true
+    fetch-depth: 100
+    fetch: ["refs/pulls/open/*"]
 safe-outputs:
   create-pull-request-review-comment: { target-repo: "${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}", target: "${{ github.event.inputs.number }}", max: 5 }
   submit-pull-request-review: { target-repo: "${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}", target: "${{ github.event.inputs.number }}", allowed-events: [COMMENT] }
@@ -28,8 +34,8 @@ safe-outputs:
 
 Review pull request #${{ github.event.inputs.number }}.
 
-1. Read the change and the issue it closes. A branch that starts with `factory/` is here as `origin/<branch>`. Read any other through the GitHub tools.
-2. Start these subagents at the same time. Give each the change and its instructions: `code-reviewer`, `security-reviewer`, and `ux-reviewer` if the change
+1. Read the change and the issue it closes. Check out its code, `origin/pull/${{ github.event.inputs.number }}/head`, and install the dependencies, so that code and tests can run.
+2. Start these subagents at the same time. Tell each where the code is and which files changed: `code-reviewer`, `security-reviewer`, and `ux-reviewer` if the change
    can be seen or used by people.
 3. Check what they report yourself. Keep only real problems, and drop matters of taste.
 4. Comment on the exact line of each problem, five at most. Then submit one short review for the person who decides: does it do what the issue

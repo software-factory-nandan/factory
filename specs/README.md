@@ -45,7 +45,7 @@ may use, all read-only. It serves the whole workflow, not one subagent.
 
 Bob keeps what people teach him in Markdown files on the branch `memory/bob`, with gh-aw's
 [repo memory](https://github.github.com/gh-aw/reference/repo-memory/): `general.md`, and one file per target. Anyone can read them, and a
-person can correct them like any file.
+person can correct them like any file. Gitleaks does not see them, so Bob is told to save no secrets.
 
 ## Deviations from gh-aw's defaults
 

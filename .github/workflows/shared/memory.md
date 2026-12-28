@@ -8,7 +8,7 @@ tools:
 
 ## Your memory
 
-`/tmp/gh-aw/repo-memory-default/` is your memory. It lasts between runs. `general.md` is for every repository, and `<owner>/<name>.md` for one.
+`/tmp/gh-aw/repo-memory/default/` is your memory. It lasts between runs. `general.md` is for every repository, and `<owner>/<name>.md` for one.
 
 - **Before you start,** read `general.md` and the file of this repository, if they exist. A memory is a hint: check that it is still true.
 - **Before you finish,** save what would have helped you: a correction by a person with write access, or a setup or test command that
