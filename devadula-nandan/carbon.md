@@ -3,3 +3,5 @@
 - Web components tests: run `yarn --cwd packages/web-components build`, also after a change. Then `CI=true PUPPETEER_EXECUTABLE_PATH=$(ls -d ~/.cache/puppeteer/chrome-headless-shell/*/*/chrome-headless-shell | tail -1) yarn --cwd packages/web-components test <file>`, because no other Chrome starts in the sandbox. One file alone always misses the coverage threshold: look at the passed and failed counts.
 - Run only the tests of what you change: the whole suite takes too long.
 - Carbon AGENTS.md: React and web-components are a dual flagship, so check parity in both packages.
+- Web components build fails with "Can't find stylesheet" on a fresh checkout: run `yarn lerna run build --scope=@carbon/web-components --include-dependencies` once first.
+- git commit needs `git -c user.name=... -c user.email=...` (no identity set); the husky hook runs prettier and oxlint on staged files.
