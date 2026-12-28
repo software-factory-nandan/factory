@@ -36,7 +36,7 @@ role in the factory's repository decides, and GitHub checks it again on every re
 
 While the repository is public, everyone on GitHub has Read. Everything the client shows is public then too.
 
-The App is installed on that repository only, and may only read and start its workflows. GitHub gives a token that can do no more than the
+The App is installed on that repository only, and may start its workflows and change its files, workflow files and pull requests. GitHub gives a token that can do no more than the
 App and the person both can.
 
 - GitHub's last step takes a secret, and a page cannot keep one. So `webhook/` does that step at `/sign-in`, for the client's own address
