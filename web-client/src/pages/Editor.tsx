@@ -41,7 +41,7 @@ function Editor({ id, sources, change }: { id: string; sources: Sources; change?
   const [palette, setPalette] = useState(false);
   const [adding, setAdding] = useState(false);
   const [checked, setChecked] = useState(false);
-  const [round, setRound] = useState(0); // a discard starts the open form afresh
+  const [round, setRound] = useState(0); // a discard starts the open form afresh, as a dropped change does
   const save = useAction(saveWorkflow);
   const texts = useMemo(() => ({ ...sources.texts, ...draft?.texts }), [sources, draft]);
   const main = `${id}.md`;
@@ -85,7 +85,7 @@ function Editor({ id, sources, change }: { id: string; sources: Sources; change?
   };
   const discard = () => { save.reset(); setChecked(false); setDraft(undefined); setRound(round + 1); if (selected && !/^(start|agent|publish)$/.test(selected)) select(undefined); };
   const form = (step: Step) => !SHARED.test(step.id) && (
-    <StepForm key={`${step.id}-${round}`} step={step} source={source} githubUrl={editUrl(id)}
+    <StepForm key={`${step.id}-${round}-${change?.number}`} step={step} source={source} githubUrl={editUrl(id)}
       serverFile={step.id.startsWith('mcp-') ? used.find((p) => p in texts && nameOf(p) === step.title) : undefined}
       onChange={(next) => edit({ [main]: next })} onRemove={(next) => { select(undefined); edit({ [main]: next }); }} />
   );
