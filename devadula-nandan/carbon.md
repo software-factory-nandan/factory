@@ -5,3 +5,5 @@
 - Carbon AGENTS.md: React and web-components are a dual flagship, so check parity in both packages.
 - Web components build fails with "Can't find stylesheet" on a fresh checkout: run `yarn lerna run build --scope=@carbon/web-components --include-dependencies` once first.
 - git commit needs `git -c user.name=... -c user.email=...` (no identity set); the husky hook runs prettier and oxlint on staged files.
+- commitlint rejects commit headers over 72 characters: keep the message short.
+- Run `yarn prettier --write <files>` from the repo root after `yarn install` (npx prettier fails: missing prettier-config-carbon).
