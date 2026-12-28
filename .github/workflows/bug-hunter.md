@@ -1,4 +1,5 @@
 ---
+name: "Bob: Hunt bugs"
 description: Looks for real bugs that nobody has reported.
 run-name: "bug-hunter ${{ inputs.owner }}/${{ inputs.repo }}"
 on:

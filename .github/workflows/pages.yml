@@ -1,5 +1,5 @@
 # Publishes the web client. See specs/web-client.md.
-name: Publish the web client
+name: "Factory: Publish web client"
 on:
   push: { branches: [main], paths: [web-client/**, .github/workflows/pages.yml] }
   workflow_dispatch:

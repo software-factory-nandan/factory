@@ -27,6 +27,7 @@ export function StepForm({ step, source, onChange, onRemove, serverFile, githubU
   const form = () => {
     if (step.id === 'start') return (
       <>
+        <Text id="title" label="Name" value={String(front.name ?? '')} help="Bob's workflows start with “Bob:”, so GitHub lists them together." onChange={(v) => onChange(setKey(source, ['name'], v))} />
         <Text id="about" label="What it does" rows={3} value={String(front.description ?? '')} onChange={(v) => onChange(setKey(source, ['description'], v))} />
         <KeyValues flush entries={step.details ?? []} />
         <Helper>These are asked when it starts. Change them, and the rest of the file, <a className="cds--link cds--link--sm" href={githubUrl} target="_blank" rel="noreferrer">on GitHub</a>.</Helper>

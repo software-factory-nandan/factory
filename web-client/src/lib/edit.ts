@@ -125,6 +125,7 @@ export const serverText = ({ name, url, tools, about }: Server) =>
 export function workflowText({ id, title, about, numbered }: { id: string; title: string; about: string; numbered: boolean }): string {
   const target = '${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}' + (numbered ? '-${{ github.event.inputs.number }}' : '');
   const text = `---
+name: ""
 description: ""
 run-name: "${id} \${{ inputs.owner }}/\${{ inputs.repo }}${numbered ? ' #${{ inputs.number }}' : ''}"
 on:
@@ -147,7 +148,7 @@ timeout-minutes: 30
 
 # ${title.trim()}
 ${numbered ? '\nWork on #${{ github.event.inputs.number }}.\n' : ''}`;
-  return addOutput(setKey(text, ['description'], about), numbered ? 'add-comment' : 'create-issue');
+  return addOutput(setKey(setKey(text, ['name'], `Bob: ${title.trim()}`), ['description'], about), numbered ? 'add-comment' : 'create-issue');
 }
 
 // ---------- what must be right before saving ----------
@@ -161,6 +162,7 @@ export function problems(source: string): { step: string; text: string }[] {
   const { prompt, blocks } = readBody(body);
   const wrong: { step: string; text: string }[] = [];
   const need = (ok: unknown, step: string, text: string) => { if (!ok) wrong.push({ step, text }); };
+  need(front.name === undefined || String(front.name ?? '').trim(), 'start', 'Give the workflow a name.');
   need(String(front.description ?? '').trim(), 'start', 'Say what the workflow does.');
   need(prompt.replace(/^# .*/, '').trim(), 'agent', "Write Bob's instructions.");
   const minutes = front['timeout-minutes'];

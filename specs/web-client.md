@@ -31,7 +31,7 @@ The editor changes only what gh-aw can run, so steps are added and removed, not 
 
 | Step | What can change |
 | --- | --- |
-| Start | What the workflow does, in one sentence |
+| Start | The workflow's name, and what it does in one sentence |
 | Bob | His instructions and time limit |
 | A subagent | Its name, what it does, its instructions. Bob starts it only if his instructions name it |
 | An MCP server | Add one from `shared/mcp/`, describe a new one, or take it out of this workflow |

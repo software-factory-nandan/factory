@@ -23,7 +23,8 @@ flowchart LR
 | `fixer` | Someone of the team mentions the account, or requests changes on Bob's pull request | Update that pull request, and comment |
 | `bug-hunter` | A person starts it | Open issues, 2 at most |
 
-Each can also be started by hand, with the repository and number.
+Each can also be started by hand, with the repository and number. On GitHub, Bob's workflows are named `Bob: …`, and the jobs that check and
+publish this repository `Factory: …`.
 
 The web client has its own spec: [web-client.md](web-client.md).
 

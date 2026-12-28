@@ -1,4 +1,4 @@
-name: CI
+name: "Factory: Check"
 on:
   push: { branches: [main] }
   pull_request:

@@ -1,4 +1,5 @@
 ---
+name: "Bob: Fix"
 description: A person mentioned the account or requested changes. Bob answers, and changes his pull request if needed.
 run-name: "fixer ${{ inputs.owner }}/${{ inputs.repo }} #${{ inputs.number }}"
 on:

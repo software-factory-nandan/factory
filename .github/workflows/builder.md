@@ -1,4 +1,5 @@
 ---
+name: "Bob: Build"
 description: An issue was assigned to the account. Bob builds it.
 run-name: "builder ${{ inputs.owner }}/${{ inputs.repo }} #${{ inputs.number }}"
 on:

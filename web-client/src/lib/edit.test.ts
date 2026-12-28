@@ -84,6 +84,7 @@ test('a new workflow and a new MCP server are files the client reads', () => {
   for (const numbered of [true, false]) {
     const s = workflowText({ id: 'doc-writer', title: 'Write docs', about: 'Writes: docs', numbered });
     assert.equal(readFile(s).front.description, 'Writes: docs');
+    assert.equal(readFile(s).front.name, 'Bob: Write docs');
     assert.deepEqual(problems(s), numbered ? [] : [{ step: 'agent', text: "Write Bob's instructions." }]);
     const file = serverText({ name: 'my-docs', url: 'https://mcp.example.com/mcp', tools: ['search', 'read'], about: 'Has the docs.' });
     const wf = readWorkflow('doc-writer', setImport(s, 'shared/mcp/my-docs.md', true), { 'shared/mcp/my-docs.md': file });

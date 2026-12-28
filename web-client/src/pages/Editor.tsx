@@ -100,7 +100,7 @@ function Editor({ id, sources, change }: { id: string; sources: Sources; change?
             <BreadcrumbItem isCurrentPage>Edit</BreadcrumbItem>
           </Breadcrumb>
         </PageHeader.BreadcrumbBar>
-        <PageHeader.Content title={/^# (.+)/m.exec(body)?.[1] ?? id} pageActions={
+        <PageHeader.Content title={String(front.name || id)} pageActions={
           <div className="editor__actions">
             {save.isPending && <InlineLoading description="Saving" />}
             {draft && !save.isPending && <IconButton kind="ghost" size="md" align="bottom" label="Discard edits" onClick={discard}><Reset /></IconButton>}

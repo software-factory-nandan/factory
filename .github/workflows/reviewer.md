@@ -1,4 +1,5 @@
 ---
+name: "Bob: Review"
 description: A pull request by the factory was opened, or a person asked for a review. A team of subagents reviews it.
 run-name: "reviewer ${{ inputs.owner }}/${{ inputs.repo }} #${{ inputs.number }}"
 on:

@@ -1,4 +1,5 @@
 ---
+name: "Bob: Triage"
 description: A new issue. Bob labels it and asks for what is missing.
 run-name: "triager ${{ inputs.owner }}/${{ inputs.repo }} #${{ inputs.number }}"
 on:
