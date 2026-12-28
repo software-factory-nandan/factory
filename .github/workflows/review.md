@@ -19,6 +19,7 @@ imports:
   - shared/target.md
   - shared/memory.md
   - shared/mcp/context7.md
+  - shared/mcp/carbon.md
 timeout-minutes: 30
 checkout: # as in shared/target.md, with the code of every pull request
   - repository: ${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}
@@ -63,5 +64,6 @@ Report each problem with its file, line and how someone could use it.
 description: Finds usability and accessibility problems
 ---
 Look at what people see and use: keyboard, focus, names for screen readers, contrast, wording, and consistency with the components around it.
+For Carbon components, check the guidance in the Carbon MCP server.
 Report each problem with its file, line and who it affects.
 ## end agent: `ux-reviewer`
