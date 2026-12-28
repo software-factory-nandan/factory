@@ -20,8 +20,9 @@ People decide what is built and what is merged.
 **Open the web client on your computer:** `cd web-client && npm ci && npm run dev`, then sign in with
 GitHub. Your role in this repository decides what you can do.
 
-**Change a workflow:** edit its `.md`, run `gh aw compile --strict` (v1.4.8), and commit it with its `.lock.yml`.
+**Change a workflow, or add one:** use the editor in the web client. It opens a pull request here, and CI adds the compiled `.lock.yml`. By hand, edit
+the `.md` in a pull request, or run `gh aw compile --strict` (v1.4.8) and commit both.
 
-**Give a workflow an MCP server:** add a file to `.github/workflows/shared/mcp/` and one line to the workflow's `imports`.
+CI needs the secret `SIGN_IN_APP_PRIVATE_KEY`, a private key of the App `factory-sign-in`.
 
 The first version is on the branch `legacy`.

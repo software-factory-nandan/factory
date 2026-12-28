@@ -91,7 +91,7 @@ export function Canvas({ still = false, follow, ...props }: ReactFlowProps<StepN
   return (
     <div className={className} aria-hidden={still || undefined}>
       <ReactFlow<StepNode> nodeTypes={nodeTypes} edgeTypes={edgeTypes} colorMode={theme === 'g100' ? 'dark' : 'light'}
-        minZoom={still ? 0.05 : 0.2} proOptions={{ hideAttribution: true }} nodesDraggable={false} nodesConnectable={false} {...(still ? STILL : {})} {...props}>
+        minZoom={still ? 0.05 : 0.2} proOptions={{ hideAttribution: true }} nodesDraggable={false} nodesConnectable={false} edgesFocusable={false} {...(still ? STILL : {})} {...props}>
         <FirstView whole={still} follow={still ? undefined : follow} onPlaced={onPlaced} />
         {!still && <Follow id={follow} />}
         <Background />

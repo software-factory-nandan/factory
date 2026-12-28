@@ -11,7 +11,7 @@ const load = (id: string) => { const source = read(`${id}.md`); return readWorkf
 
 test('every workflow has a start, Bob, a check and something to publish, all connected', () => {
   const ids = readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3));
-  assert.equal(ids.length, 5);
+  assert.ok(ids.length >= 5);
   for (const id of ids) {
     const wf = load(id);
     const names = wf.steps.map((s) => s.id);

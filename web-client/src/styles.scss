@@ -333,3 +333,27 @@ $categories: (trigger: blue, context: teal, agent: purple, logic: cyan, action: 
 // ---------- settings ----------
 // One column of fields, as wide as a line of text reads well.
 .settings .cds--form { max-inline-size: 40rem; }
+
+// ---------- the editor: the graph, what can be added sliding in over its left edge, notes at its top right ----------
+$palette: 17rem;
+.editor { display: grid; min-block-size: 0; overflow: clip; }
+.editor__actions { display: flex; align-items: center; gap: $spacing-03; margin-inline-start: auto; }
+.editor__form { padding-block-start: $spacing-03; }
+.editor__notes { position: absolute; z-index: 2; inset-block-start: $spacing-05; inset-inline-end: $spacing-05; display: grid; gap: $spacing-03; inline-size: min(24rem, calc(100% - #{2 * $spacing-05})); }
+// On a phone the notes go under the Add button.
+@container workspace (max-width: 30rem) { .editor .editor__notes { inset-block-start: $spacing-05 + $spacing-08 + $spacing-03; } }
+.editor__tools { position: absolute; z-index: 3; inset-block-start: $spacing-05; inset-inline-start: $spacing-05; }
+// It slides in from the left (Carbon's moderate-02, productive standard) under the Add button.
+.editor__palette {
+  position: absolute; z-index: 2; inset-block: 0; inset-inline-start: 0; inline-size: $palette; display: flex;
+  padding-block-start: $spacing-05 + $spacing-08 + $spacing-03; background: var(--cds-layer-01);
+  border-inline-end: 1px solid var(--cds-border-subtle-01);
+  transform: translateX(-100%); visibility: hidden;
+  transition: transform $duration-moderate-02 motion(standard, productive), visibility 0s $duration-moderate-02;
+}
+.editor__palette--open { transform: none; visibility: visible; transition: transform $duration-moderate-02 motion(standard, productive), visibility 0s; }
+@media (prefers-reduced-motion: reduce) { .editor__palette, .editor__palette--open { transition: none; } }
+.palette { flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
+.output-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: $spacing-03; align-items: end; }
+.change-bar { display: grid; gap: $spacing-03; }
+.change-bar__actions { display: flex; gap: $spacing-03; }

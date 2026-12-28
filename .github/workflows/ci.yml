@@ -9,15 +9,37 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, ref: "${{ github.event.pull_request.head.sha || github.sha }}" }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24 }
       - run: npm test
-      - name: Compiled workflows are valid and up to date
+      - name: Compile the workflows
+        id: compile
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh extension install github/gh-aw --pin v1.4.8
           gh aw compile --strict
-          git diff --exit-code -- .github
+          git add -A .github
+          git diff --cached --quiet || echo "changed=true" >> "$GITHUB_OUTPUT"
+      # A pull request of this repository gets its compiled files. That needs an App: GitHub's own token may not change
+      # workflow files, and its pushes start no CI. See specs/web-client.md → Changing a workflow.
+      - name: Get a token of the sign-in App
+        id: app
+        if: steps.compile.outputs.changed && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: Iv23lifM0ShCMyR36Hqu # factory-sign-in
+          private-key: ${{ secrets.SIGN_IN_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-workflows: write
+      - name: Add the compiled files, or say that they are missing
+        if: steps.compile.outputs.changed
+        env: { TOKEN: "${{ steps.app.outputs.token }}", BRANCH: "${{ github.head_ref }}" }
+        run: |
+          git diff --cached --stat
+          if [ -z "$TOKEN" ]; then echo "::error::Run gh aw compile --strict, and commit the result"; exit 1; fi
+          git -c user.name="factory-sign-in[bot]" -c user.email="factory-sign-in[bot]@users.noreply.github.com" commit -qm "chore: compile the workflows"
+          git push "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:refs/heads/$BRANCH"
   web-client:
     runs-on: ubuntu-latest
     timeout-minutes: 10

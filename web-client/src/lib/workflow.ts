@@ -1,7 +1,8 @@
 // A workflow file (gh-aw Markdown) as the steps the canvas draws. The file is the only source: nothing is stored about it.
 // See specs/web-client.md → Workflows.
-import { parse } from 'yaml';
+import { OUTPUTS } from './edit.ts';
 import type { Job, Status } from './factory.ts';
+import { readBody, readFile, subagent, type Yaml } from './file.ts';
 
 export type Category = 'trigger' | 'context' | 'agent' | 'logic' | 'action';
 export interface Step {
@@ -14,26 +15,8 @@ export interface Step {
 export interface Input { name: string; description: string; required: boolean }
 export interface Workflow { id: string; description: string; inputs: Input[]; steps: Step[]; edges: [from: string, to: string][] }
 
-type Yaml = Record<string, any>;
-interface File { front: Yaml; body: string }
-
-/** The YAML header and the text under it. */
-export function readFile(source: string): File {
-  const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(source.replaceAll('\r\n', '\n'));
-  return m ? { front: (parse(m[1]) as Yaml) ?? {}, body: m[2].trim() } : { front: {}, body: source.trim() };
-}
-
 export const importsOf = (source: string): string[] => ((readFile(source).front.imports ?? []) as (string | { uses?: string })[]).flatMap((i) => (typeof i === 'string' ? i : i.uses ?? []));
 
-/** gh-aw's inline subagents: a heading naming one, its own small header, and its instructions. */
-const SUBAGENT = /^## agent: `([^`]+)`\n(?:---\n([\s\S]*?)\n---\n)?([\s\S]*?)(?=^## (?:end )?agent: |$(?![\s\S]))/gm;
-const END = /^## end agent: `[^`]+`\n?/gm;
-
-const WORDS: Record<string, string> = {
-  'create-pull-request': 'Open a draft pull request', 'push-to-pull-request-branch': 'Push to the pull request', 'update-pull-request': 'Update the pull request',
-  'add-comment': 'Comment', 'add-labels': 'Add labels', 'add-reviewer': 'Ask for a review', 'create-issue': 'Open issues',
-  'create-pull-request-review-comment': 'Comment on lines', 'submit-pull-request-review': 'Submit a review', 'reply-to-pull-request-review-comment': 'Reply to comments',
-};
 const COLUMN = 320;
 const ROW = 104;
 
@@ -49,8 +32,7 @@ export function readWorkflow(id: string, source: string, files: Record<string, s
   const checks = all.flatMap((f) => (f.front['safe-outputs']?.steps ?? []) as Yaml[]);
   // What it may publish: the safe outputs that name a target repository. The other keys there are settings.
   const outputs = Object.entries((main.front['safe-outputs'] ?? {}) as Record<string, Yaml>).filter(([, o]) => o?.['target-repo']);
-  const subagents = [...main.body.matchAll(SUBAGENT)].map(([, name, head, text]) => ({ name, about: head ? String(parse(head)?.description ?? '') : '', text: text.trim() }));
-  const prompt = main.body.replace(SUBAGENT, '').replace(END, '').trim();
+  const { prompt, blocks } = readBody(main.body);
 
   type Card = Omit<Step, 'x' | 'y'>;
   const columns: Card[][] = [
@@ -63,9 +45,9 @@ export function readWorkflow(id: string, source: string, files: Record<string, s
       })),
     ],
     [{ id: 'agent', title: 'Bob', type: 'Agent', category: 'agent', text: prompt, details: [['Time limit', main.front['timeout-minutes'] ? `${main.front['timeout-minutes']} minutes` : '—']] }],
-    subagents.map((s): Card => ({ id: `agent-${s.name}`, title: s.name, type: s.about || 'Subagent', category: 'agent', text: s.text })),
+    blocks.map(subagent).map((s, i): Card => ({ id: `agent-${i}`, title: s.name, type: s.about || 'Subagent', category: 'agent', text: s.text })),
     checks.map((c, i): Card => ({ id: `check-${i}`, title: String(c.name ?? 'Check'), type: 'Check before publishing', category: 'logic', text: String(c.run ?? c.uses ?? '') })),
-    [{ id: 'publish', title: 'Publish', type: 'As the GitHub App', category: 'action', lines: outputs.map(([key]) => WORDS[key] ?? key), text: 'Bob only asks for these. GitHub Agentic Workflows does them, on this one repository.' }],
+    [{ id: 'publish', title: 'Publish', type: 'As the GitHub App', category: 'action', lines: outputs.map(([key]) => OUTPUTS.find((o) => o.key === key)?.label ?? key), text: 'Bob only asks for these. GitHub Agentic Workflows does them, on this one repository.' }],
     remembers ? [{ id: 'learn', title: 'Save memory', type: 'For the next run', category: 'action', text: 'New notes go to the memory branch.' }] : [],
   ].filter((column) => column.length > 0) as Card[][];
 

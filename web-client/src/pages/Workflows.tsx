@@ -4,14 +4,17 @@ import { Link } from 'react-router-dom';
 import { ReactFlowProvider } from '@xyflow/react';
 import { Button, InlineNotification, preview__Card, SkeletonPlaceholder, SkeletonText, Toggle } from '@carbon/react';
 import { Cascade } from '@carbon-labs/react-cascade';
-import { Play } from '@carbon/icons-react';
+import { Add, Play } from '@carbon/icons-react';
+import { ChangeBar } from '../components/ChangeBar.tsx';
 import { Canvas } from '../components/canvas/Canvas.tsx';
 import { toFlow } from '../components/canvas/flow.ts';
+import { NewWorkflow } from '../components/editor/NewWorkflow.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { RequestError } from '../components/ErrorPage.tsx';
 import { PageTitle } from '../components/Page.tsx';
 import { Helper, Presence, Status, when } from '../components/parts.tsx';
 import { RunModal } from '../components/RunModal.tsx';
+import { useChanges } from '../lib/changes.ts';
 import type { Run } from '../lib/factory.ts';
 import { setEnabled, useAction, useMe, useRuns, useWorkflow, useWorkflows, type WorkflowInfo } from '../lib/github.ts';
 import type { Workflow } from '../lib/workflow.ts';
@@ -22,15 +25,20 @@ export function WorkflowsPage() {
   const workflows = useWorkflows();
   const runs = useRuns();
   const [running, setRunning] = useState<WorkflowInfo>();
+  const [adding, setAdding] = useState(false);
   const toggle = useAction(setEnabled);
+  const canEdit = useMe().data?.canRun;
+  const changes = useChanges().data ?? [];
   if (workflows.error) return <RequestError error={workflows.error} what="Workflows" back={{ text: 'Go to the overview', to: '/' }} onRetry={() => workflows.refetch()} />;
   return (
     <div className="page">
-      <PageTitle title="Workflows" text="Each workflow is one Markdown file. Something happens on a repository, Bob works, and GitHub publishes the result." />
+      <PageTitle title="Workflows" text="Each workflow is one Markdown file. Something happens on a repository, Bob works, and GitHub publishes the result."
+        actions={canEdit && <div className="editor__actions"><Button size="md" renderIcon={Add} onClick={() => setAdding(true)}>New workflow</Button></div>} />
       <div className="page-body">
         {toggle.error && <InlineNotification kind="error" title="Not changed" subtitle={toggle.error.message} lowContrast hideCloseButton />}
+        {changes.map((c) => <ChangeBar key={c.id} change={c} named />)}
         {workflows.data?.length === 0 ? (
-          <div className="empty-wrap"><EmptyState kind="no-data" title="No workflows yet" subtitle="Add one to .github/workflows in the factory's repository." /></div>
+          <div className="empty-wrap"><EmptyState kind="no-data" title="No workflows yet" subtitle="Start with New workflow." /></div>
         ) : (
           <Cascade className="card-grid">
             {workflows.isPending && [0, 1, 2].map((i) => (
@@ -48,6 +56,7 @@ export function WorkflowsPage() {
           </Cascade>
         )}
       </div>
+      <Presence value={adding}>{(_, open) => <NewWorkflow open={open} taken={[...(workflows.data ?? []), ...changes].map((w) => w.id)} onClose={() => setAdding(false)} />}</Presence>
       <Presence value={running}>{(w, open) => <RunModal open={open} workflow={w} onClose={() => setRunning(undefined)} />}</Presence>
     </div>
   );

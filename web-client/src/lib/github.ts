@@ -34,7 +34,7 @@ async function ask(path: string, { method = 'GET', body, as = token(), raw = fal
   if (/rate limit/i.test(said)) throw new GitHubError(429, "GitHub's limit for your account is used up for now.");
   throw new GitHubError(answer.status, said);
 }
-async function api<T>(path: string, options?: Parameters<typeof ask>[1]): Promise<T> {
+export async function api<T>(path: string, options?: Parameters<typeof ask>[1]): Promise<T> {
   const as = token();
   try {
     const text = await (await ask(path, options)).text();
@@ -74,6 +74,8 @@ export const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 5000, retry: (n, e) => n < 2 && !(e instanceof GitHubError && e.status < 500) } },
 });
 
+export const SECONDS = 1000;
+
 // ---------- workflows ----------
 export interface WorkflowInfo { id: string; api: number; name: string; enabled: boolean }
 
@@ -88,11 +90,11 @@ export const useWorkflows = () => useQuery(workflows);
 const namesOf = (all: WorkflowInfo[]) => Object.fromEntries(all.map((w) => [w.id, w.name]));
 
 /** A text file of the factory's repository. One at a commit never changes. */
-const file = (path: string, ref: string) => queryClient.fetchQuery({
+export const file = (path: string, ref: string) => queryClient.fetchQuery({
   queryKey: ['file', ref, path], staleTime: ref === 'main' ? 60_000 : Infinity,
   queryFn: async () => (await ask(`repos/${FACTORY}/contents/${path}?ref=${encodeURIComponent(ref)}`, { raw: true })).text(),
 });
-const DIR = '.github/workflows';
+export const DIR = '.github/workflows';
 async function loadWorkflow(id: string, ref: string): Promise<Workflow> {
   const source = await file(`${DIR}/${id}.md`, ref);
   const files = await Promise.all(importsOf(source).map(async (path) => [path, await file(`${DIR}/${path}`, ref)] as const));
@@ -108,7 +110,6 @@ export const startWorkflow = (id: string, inputs: Record<string, string>) =>
   api(`repos/${FACTORY}/actions/workflows/${id}.lock.yml/dispatches`, { method: 'POST', body: { ref: 'main', inputs } });
 
 // ---------- runs ----------
-const SECONDS = 1000;
 /** The latest runs of the workflows there are now, newest first; asked again every 10 seconds. */
 export const useRuns = () => useQuery({
   queryKey: ['runs'], refetchInterval: 10 * SECONDS,
@@ -153,10 +154,10 @@ export const useDecisions = () => useQuery({
   },
 });
 
-export interface PullState { checks: Record<'passed' | 'failed' | 'running', number>; reviews: { by: string; state: string; at: number }[] }
+export interface PullState { sha: string; checks: Record<'passed' | 'failed' | 'running', number>; reviews: { by: string; state: string; at: number }[] }
 /** What a person needs to know before deciding: the repository's own checks, and who said what. */
-export const usePullState = (repo: string, number: number, open: boolean) => useQuery({
-  queryKey: ['pull', repo, number], refetchInterval: open ? 30 * SECONDS : false,
+export const usePullState = (repo: string, number: number, open: boolean, every = 30) => useQuery({
+  queryKey: ['pull', repo, number], refetchInterval: open ? every * SECONDS : false,
   queryFn: async (): Promise<PullState> => {
     const pull = await api<{ head: { sha: string } }>(`repos/${repo}/pulls/${number}`);
     const [{ check_runs: checks }, reviews] = await Promise.all([
@@ -165,6 +166,7 @@ export const usePullState = (repo: string, number: number, open: boolean) => use
     ]);
     const states = checks.map((c) => toStatus(c.status, c.conclusion));
     return {
+      sha: pull.head.sha,
       checks: { passed: states.filter((s) => s === 'done').length, failed: states.filter((s) => s === 'failed' || s === 'cancelled').length, running: states.filter((s) => s === 'running' || s === 'queued').length },
       reviews: reviews.flatMap((r) => (r.submitted_at ? [{ by: r.user?.login ?? 'someone', state: r.state, at: Date.parse(r.submitted_at) }] : [])),
     };

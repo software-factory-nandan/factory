@@ -14,6 +14,7 @@ import { FACTORY, isLive, type Decision } from '../lib/factory.ts';
 import { signOut, useDecisions, useMe, useRuns } from '../lib/github.ts';
 import { useNarrow, useThemeSetting, type ThemeSetting } from '../lib/hooks.ts';
 import { DecisionsPage } from '../pages/Decisions.tsx';
+import { EditorPage } from '../pages/Editor.tsx';
 import { MemoryPage } from '../pages/Memory.tsx';
 import { OverviewPage } from '../pages/Overview.tsx';
 import { RunPage } from '../pages/Run.tsx';
@@ -62,6 +63,7 @@ export function Shell() {
             <Route path="/runs/:id" element={<RunPage />} />
             <Route path="/workflows" element={<WorkflowsPage />} />
             <Route path="/workflows/:id" element={<WorkflowPage />} />
+            <Route path="/workflows/:id/edit" element={<EditorPage />} />
             <Route path="/memory" element={<MemoryPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<ErrorPage status={404} back={[{ text: 'Go to the overview', to: '/' }]} />} />
