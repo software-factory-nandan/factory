@@ -41,7 +41,8 @@ App and the person both can.
 - GitHub's last step takes a secret, and a page cannot keep one. So `webhook/` does that step at `/sign-in`, for the client's own address
   only. It keeps and logs nothing.
 - PKCE and a state tie the sign-in to the tab it started in.
-- The token stays in the tab's session storage and lasts 8 hours. Closing the tab, or signing out, removes it.
+- The token stays in the browser's local storage, so every tab is signed in. GitHub ends it after 8 hours. Signing out in one tab signs out
+  all of them.
 - The published page may run only its own files, and connect only to GitHub's API and that function (Content Security Policy).
 - Other sites on `software-factory-nandan.github.io` would share its storage. Publish none that you do not trust.
 
@@ -54,7 +55,7 @@ App and the person both can.
 
 1. Signed out, only the sign-in page shows. An account that cannot see the factory's repository is refused, and told why.
    One that can only read sees every page, and no button that starts, cancels or repeats a run.
-   After signing in, the person is on the page whose address they opened.
+   After signing in, the person is on the page whose address they opened, and a new tab is signed in too.
 2. Each run in GitHub's list shows with its repository, number, workflow and status, and links to GitHub.
 3. A workflow's graph shows the subagents, MCP servers and outputs that its file has.
 4. Running, turning on or off, cancelling and running again each send one request to GitHub, and show an error if it fails.

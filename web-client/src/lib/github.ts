@@ -5,17 +5,19 @@ import { QueryClient, useMutation, useQuery } from '@tanstack/react-query';
 import { APP, FACTORY, isLive, MEMORY, parseDecision, parseRun, toStatus, workflowIdOf, type Job, type RawIssue, type RawRun, type Run } from './factory.ts';
 import { importsOf, readWorkflow, type Workflow } from './workflow.ts';
 
-// ---------- the token: in this browser tab only, gone when it closes ----------
+// ---------- the token: shared by this browser's tabs, until the person signs out or GitHub ends it ----------
 const KEY = 'factory-token';
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((on) => on());
 const subscribe = (on: () => void) => { listeners.add(on); return () => { listeners.delete(on); }; };
-const token = () => sessionStorage.getItem(KEY);
+const token = () => localStorage.getItem(KEY);
+// Another tab signed in or out: this one follows, and forgets what the earlier account saw.
+window.addEventListener('storage', (e) => { if (e.key === KEY || e.key === null) { ended = ''; queryClient.clear(); changed(); } });
 export const useSignedIn = () => !!useSyncExternalStore(subscribe, token);
 let ended = '';
 /** Why the person was signed out, if GitHub refused the token. */
 export const whySignedOut = () => ended;
-export function signOut(reason = '') { ended = reason; sessionStorage.removeItem(KEY); queryClient.clear(); changed(); }
+export function signOut(reason = '') { ended = reason; localStorage.removeItem(KEY); queryClient.clear(); changed(); }
 
 export class GitHubError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
@@ -63,7 +65,7 @@ export async function signIn(value: string) {
   });
   ended = '';
   queryClient.setQueryData(['me'], me);
-  sessionStorage.setItem(KEY, value);
+  localStorage.setItem(KEY, value);
   changed();
 }
 
