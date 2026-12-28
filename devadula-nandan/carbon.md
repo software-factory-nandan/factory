@@ -14,3 +14,4 @@
 - Carbon prettier config needs `prettier-config-carbon` (install needed); without it, format by hand (single quotes, 80 cols).
 - Reviewing a PR: MCP `pull_request_read get_files` returns nothing (integrity filter); read the change with `git diff origin/main...origin/pull/N/head` in target/.
 - Triage labels that exist: `type: bug 🐛`, `status: needs reproduction`, `status: needs more info` (list_label has 200+; severity labels say "do not use").
+- Triage labels that also exist: `component: pagination` (one per component, e.g. `component: ...`), `type: enhancement 💡`, `package: @carbon/react`. Check with get_label before use.
