@@ -28,7 +28,9 @@ an App, so people call the account and the App `factory-nandan[bot]` does the wo
   request, then the label `needs-person`. A person who asks is always answered. 5 Bobcoins a run.
 - **The target's rules win:** Bob reads its `AGENTS.md`, guides and templates, and follows them.
 - **Honesty:** Bob says only what is true on GitHub. A change that was not pushed is not "done".
-- **Publishing:** gh-aw publishes what Bob asks for, never Bob himself. Secrets, and links to issues of other owners, are
+- **Access:** the App `factory-nandan` is public, so that other owners can install it. A stranger who does gets nothing: only
+  repositories in `targets.json` are looked at. The router and Bob each use a token for one target only.
+- **Publishing:** gh-aw publishes what Bob asks for, never Bob himself. Secrets, and links to issues of other repositories, are
   blocked first. gh-aw's AI threat scan does not support Bob, so nothing looks for malicious code: a person reads
   every change.
 
@@ -38,7 +40,7 @@ an App, so people call the account and the App `factory-nandan[bot]` does the wo
 
 | Field | Meaning |
 | --- | --- |
-| `repo` | `owner/name`. Public, because the logs here are |
+| `repo` | `owner/name`, of any owner who installed the App. Public, because the logs here are |
 | `base` | The branch to build from |
 | `stage` | `live`, or `staged`: Bob does the work and publishes nothing |
 | `workflows` | The workflows that are on |

@@ -9,7 +9,7 @@ export const useHash = () =>
 /** Everything the pages show, refreshed every 30 seconds while the page is visible. One target's error doesn't hide the others. */
 export function useFactory() {
   const every = { refetchInterval: 30_000 };
-  const targets = useQuery({ queryKey: ['targets'], queryFn: getTargets });
+  const targets = useQuery({ queryKey: ['targets'], queryFn: getTargets, ...every });
   const runs = useQuery({ queryKey: ['runs'], queryFn: getRuns, ...every });
   const paused = useQuery({ queryKey: ['paused'], queryFn: isPaused, ...every });
   const repos = useQueries({ queries: (targets.data ?? []).map((target) => ({ queryKey: ['target', target.repo], queryFn: () => getTarget(target), ...every })) });

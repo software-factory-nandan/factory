@@ -1,14 +1,16 @@
 // Starts Bob when a stage of the work is due in a target. See specs/factory.md.
 // Memory: his reactions on GitHub (👀 seen, 🚀 building) and the repair-1 and repair-2 labels.
+import { sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-const { GITHUB_REPOSITORY: factory, APP_TOKEN, GITHUB_TOKEN, DRY_RUN, FINISHED } = process.env;
+const { GITHUB_REPOSITORY: factory, APP_CLIENT_ID, APP_PRIVATE_KEY, GITHUB_TOKEN, DRY_RUN, FINISHED } = process.env;
 const MAX_BUILDS = 3;
 const me = factory.split('/')[0];
 const mention = new RegExp(`(?<![\\w/-])@${me}(?![\\w/-])`, 'i');
 const since = new Date(Date.now() - 24 * 3600_000).toISOString();
 
-async function api(method, path, body, token = APP_TOKEN) {
+let appToken; // for the target it is looking at
+async function api(method, path, body, token = appToken) {
   const response = await fetch(`https://api.github.com/${path}`, {
     method, body: body && JSON.stringify(body), headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json' },
   });
@@ -16,6 +18,21 @@ async function api(method, path, body, token = APP_TOKEN) {
   if (!response.ok || result?.errors) throw new Error(`${method} ${path}: ${response.status} ${JSON.stringify(result)}`);
   return result;
 }
+
+// The App signs in as itself, then asks for a token that works in this one repository, for an hour.
+async function tokenFor(repo) {
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  const claim = `${encode({ alg: 'RS256', typ: 'JWT' })}.${encode({ iss: APP_CLIENT_ID, iat: now - 60, exp: now + 300 })}`;
+  const app = `${claim}.${sign('sha256', claim, APP_PRIVATE_KEY).toString('base64url')}`;
+  const { id } = await api('GET', `repos/${repo}/installation`, undefined, app).catch((error) => {
+    throw error.message.includes(': 404 ') ? new Error('the App factory-nandan is not installed there') : error;
+  });
+  const { token } = await api('POST', `app/installations/${id}/access_tokens`, { repositories: [repo.split('/')[1]] }, app);
+  console.log(`::add-mask::${token}`);
+  return token;
+}
+
 const graphql = (query, variables) => api('POST', 'graphql', { query, variables });
 
 const { workflow_runs: runs } = await api('GET', `repos/${factory}/actions/runs?per_page=100`, undefined, GITHUB_TOKEN);
@@ -33,6 +50,7 @@ const QUERY = `query($owner: String!, $name: String!) { repository(owner: $owner
 
 async function route({ repo, base, stage, workflows }) {
   const [owner, name] = repo.split('/');
+  appToken = await tokenFor(repo);
   const { isPrivate, issues, pullRequests } = (await graphql(QUERY, { owner, name })).data.repository;
   if (isPrivate) throw new Error('it is private, and the logs here are public');
   const pulls = pullRequests.nodes;
@@ -102,5 +120,6 @@ async function route({ repo, base, stage, workflows }) {
   }
 }
 
+// The client reads these notes: which targets were looked at, and what is wrong with the others.
 for (const target of JSON.parse(process.env.TARGETS ?? readFileSync('targets.json', 'utf8')))
-  await route(target).catch((error) => { console.log(`::error::${target.repo}: ${error.message}`); process.exitCode = 1; });
+  await route(target).then(() => console.log(`::notice title=Checked::${target.repo}`), (error) => { console.log(`::error::${target.repo}: ${error.message}`); process.exitCode = 1; });

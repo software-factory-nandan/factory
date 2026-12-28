@@ -6,8 +6,10 @@ import { createRoot } from 'react-dom/client';
 import { GitHubError, token } from './github';
 import { useHash } from './hooks';
 import { Home } from './pages/Home';
+import { Insights } from './pages/Insights';
 import { SignIn } from './pages/SignIn';
 import { Story } from './pages/Story';
+import { Targets } from './pages/Targets';
 import { Work } from './pages/Work';
 import './styles.scss';
 
@@ -32,6 +34,8 @@ function App() {
     <>
       <HeaderMenuItem href="#/" isActive={!page} onClick={() => setMenu(false)}>Home</HeaderMenuItem>
       <HeaderMenuItem href="#/work" isActive={page === 'work'} onClick={() => setMenu(false)}>Work</HeaderMenuItem>
+      <HeaderMenuItem href="#/targets" isActive={page === 'targets'} onClick={() => setMenu(false)}>Targets</HeaderMenuItem>
+      <HeaderMenuItem href="#/insights" isActive={page === 'insights'} onClick={() => setMenu(false)}>Insights</HeaderMenuItem>
     </>
   );
 
@@ -53,7 +57,7 @@ function App() {
         )}
       </Header>
       <Content id="main-content">
-        {!signedIn ? <SignIn reason={reason} done={() => { setReason(null); setSignedIn(true); }} /> : page === 'work' ? (rest.length === 3 ? <Story key={rest.join('/')} repo={`${rest[0]}/${rest[1]}`} number={Number(rest[2])} /> : <Work />) : <Home />}
+        {!signedIn ? <SignIn reason={reason} done={() => { setReason(null); setSignedIn(true); }} /> : page === 'work' ? (rest.length === 3 ? <Story key={rest.join('/')} repo={`${rest[0]}/${rest[1]}`} number={Number(rest[2])} /> : <Work />) : page === 'targets' ? <Targets /> : page === 'insights' ? <Insights /> : <Home />}
       </Content>
     </>
   );

@@ -1,19 +1,6 @@
 [
   {
-    "repo": "software-factory-nandan/factory-sandbox",
-    "base": "main",
-    "stage": "live",
-    "workflows": [
-      "triage",
-      "build",
-      "review",
-      "revise"
-    ],
-    "setup": "",
-    "test": "npm test"
-  },
-  {
-    "repo": "software-factory-nandan/carbon",
+    "repo": "devadula-nandan/carbon",
     "base": "main",
     "stage": "live",
     "workflows": [

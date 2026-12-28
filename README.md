@@ -8,12 +8,13 @@ on them from here. Read [specs/](specs/README.md) first: they say what this does
 
 **It answers within a minute** once the [webhook](webhook/README.md) is set up.
 
-**The web client:** <https://software-factory-nandan.github.io/factory/>, or `npm ci && npm run dev` in `site/`. Home shows what needs you, Work shows every item. See [specs/client.md](specs/client.md).
+**The web client:** <https://software-factory-nandan.github.io/factory/>, or `npm ci && npm run dev` in `site/`. Home shows what needs you, Work shows every item, Targets
+the repositories, Insights the costs and results. See [specs/client.md](specs/client.md).
 
 **Look for work now:** `gh workflow run route.yml -R software-factory-nandan/factory`
 
-**Add a repository:** add it to the App `factory-nandan`, turn on its Issues, copy the labels with
-`gh label clone software-factory-nandan/factory -R owner/name`, and add it to `targets.json`.
+**Add a repository:** its owner installs the App `factory-nandan` on it and invites `software-factory-nandan` to write. Then use the
+client's Targets page, which shows what is still missing, or add it to `targets.json`.
 
 **Turn a workflow on or off:** the `workflows` list in `targets.json`.
 

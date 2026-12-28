@@ -5,7 +5,10 @@ export const FACTORY = `${ACCOUNT}/factory`;
 export const BOT = 'factory-nandan'; // the App, as GraphQL names it
 
 export type Workflow = 'bug-hunt' | 'triage' | 'build' | 'review' | 'revise';
-export type Target = { repo: string; base: string; stage: 'live' | 'staged'; workflows: Workflow[] };
+export const WORKFLOWS: Workflow[] = ['bug-hunt', 'triage', 'build', 'review', 'revise'];
+/** The labels the workflows and people use. The router makes repair-1 and repair-2 itself. */
+export const LABELS = ['bug', 'feature', 'question', 'duplicate', 'needs-info', 'needs-person', 'ready-to-build', 'factory', 'priority/p0', 'priority/p1', 'priority/p2'];
+export type Target = { repo: string; base: string; stage: 'live' | 'staged'; workflows: Workflow[]; setup?: string; test?: string; notes?: string[] };
 export type Run = { id: number; workflow: Workflow; repo: string; number: number | null; status: string; conclusion: string | null; url: string; started: string; ended: string };
 export type Issue = { id: string; number: number; title: string; url: string; created: string; updated: string; closed: boolean; labels: string[]; assignees: string[]; author: string; trusted: boolean };
 export type Pull = {
@@ -18,8 +21,8 @@ export type Stage = 'Triage' | 'Assign' | 'Build' | 'Review' | 'Decide' | 'Done'
 export type Status = { turn: Turn; stage: Stage; text: string; assign?: boolean };
 export type Item = { repo: string; issue: Issue | null; pull: Pull | null; runs: Run[]; status: Status };
 
-/** Older runs have an older name. */
-const NAMES: Record<string, Workflow> = { 'bug-hunt': 'bug-hunt', triage: 'triage', build: 'build', review: 'review', revise: 'revise', respond: 'revise' };
+/** Workflow files by name. Older runs have an older one. */
+export const NAMES: Record<string, Workflow> = { 'bug-hunt': 'bug-hunt', triage: 'triage', build: 'build', review: 'review', revise: 'revise', respond: 'revise' };
 
 /** A run's title is "build owner/name #3", see `run-name` in each workflow. Runs of before the restart have a word more. */
 export function parseRun(run: { id: number; display_title: string; status: string; conclusion: string | null; html_url: string; run_started_at: string; updated_at: string }): Run | null {
@@ -111,3 +114,49 @@ export function ago(at: string, now = Date.now()) {
   if (minutes < 48 * 60) return `${Math.round(minutes / 60)} h ago`;
   return `${Math.round(minutes / 1440)} days ago`;
 }
+
+export type Setup = { isPrivate: boolean; hasIssues: boolean; missing: string[]; assignable: boolean; own: { id: number; name: string; state: string }[] };
+export type Check = { ok: boolean; text: string; fix?: 'labels' | 'settings' | 'app' | 'access' | 'actions' };
+/** The router's last finished run, or null if there is none. */
+export type LastCheck = { at: string; url: string; errors: string[]; checked: string[] } | null;
+
+export function checksOf(repo: string, setup: Setup, last: LastCheck): Check[] {
+  const said = last?.errors.find((error) => error.startsWith(`${repo}: `))?.slice(repo.length + 2);
+  const active = setup.own.filter((workflow) => workflow.state === 'active').length;
+  return [
+    setup.isPrivate ? { ok: false, text: 'It is private. The factory only works on public repositories', fix: 'settings' } : { ok: true, text: 'It is public' },
+    setup.hasIssues ? { ok: true, text: 'Issues are on' } : { ok: false, text: 'Issues are off', fix: 'settings' },
+    setup.assignable ? { ok: true, text: `${ACCOUNT} can be assigned` } : { ok: false, text: `Invite ${ACCOUNT}, so that people can assign it`, fix: 'access' },
+    setup.missing.length ? { ok: false, text: `Labels are missing: ${setup.missing.join(', ')}`, fix: 'labels' } : { ok: true, text: 'It has all the labels' },
+    said ? { ok: false, text: `The last check failed: ${said}`, ...(said.includes('not installed') && { fix: 'app' }) } : last?.checked.includes(repo) ? { ok: true, text: 'The factory can reach it' } : { ok: false, text: 'The factory has not looked at it yet. Press Check now on Home' },
+    active ? { ok: true, text: `${active} of its own workflows ${active === 1 ? 'is' : 'are'} on` } : { ok: false, text: 'None of its own workflows is on, so nothing tests what Bob builds', fix: 'actions' },
+  ];
+}
+
+const median = (values: number[]) => { const sorted = values.toSorted((a, b) => a - b), half = sorted.length >> 1; return !sorted.length ? null : sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2; };
+const minutes = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 60_000;
+
+export type RunNumbers = { repo: string; workflow: Workflow; runs: number; succeeded: number; time: number | null; cost: number; costed: number };
+/** Finished runs by repository and workflow. A cancelled run says nothing about Bob, but it can cost. */
+export function runNumbers(runs: Run[], costs: Map<number, number | null>): RunNumbers[] {
+  const groups = Map.groupBy(runs.filter((run) => !isActive(run)), (run) => `${run.repo} ${WORKFLOWS.indexOf(run.workflow)}`);
+  return [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([, group]) => {
+    const counted = group.filter((run) => !['cancelled', 'skipped'].includes(run.conclusion ?? ''));
+    const good = counted.filter((run) => run.conclusion === 'success');
+    const known = group.flatMap((run) => costs.get(run.id) ?? []);
+    return { repo: group[0].repo, workflow: group[0].workflow, runs: counted.length, succeeded: good.length, time: median(good.map((run) => minutes(run.started, run.ended))), cost: known.reduce((a, b) => a + b, 0), costed: known.length };
+  });
+}
+
+export type PullNumbers = { repo: string; opened: number; merged: number; closed: number; time: number | null; repairs: number };
+/** Bob's pull requests by repository. Time runs from the issue, or the pull request without one, to the merge. */
+export function pullNumbers(repo: string, items: Item[], since: string): PullNumbers {
+  const bobs = items.filter((item) => item.repo === repo && item.pull?.labels.includes('factory')).map((item) => ({ ...item.pull!, from: item.issue?.created ?? item.pull!.created }));
+  const merged = bobs.filter((pull) => pull.merged && pull.merged >= since);
+  const opened = bobs.filter((pull) => pull.created >= since);
+  return {
+    repo, opened: opened.length, merged: merged.length, closed: bobs.filter((pull) => pull.closed && pull.updated >= since).length, time: median(merged.map((pull) => minutes(pull.from, pull.merged!))),
+    repairs: opened.reduce((sum, pull) => sum + pull.labels.filter((label) => label.startsWith('repair-')).length, 0),
+  };
+}
+export const span = (value: number | null) => (value === null ? '—' : value < 60 ? `${Math.round(value)} min` : value < 48 * 60 ? `${(value / 60).toFixed(1)} h` : `${(value / 1440).toFixed(1)} days`);

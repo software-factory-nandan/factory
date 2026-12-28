@@ -37,5 +37,30 @@ section { margin-block-start: $spacing-08; }
   p { margin-block-start: $spacing-02; color: $text-secondary; @include type-style('body-compact-01'); }
 }
 
+.note { margin-block-end: $spacing-05; padding: $spacing-05; background: $layer-01; border-inline-start: 3px solid $support-success; }
+.checks {
+  li, li > div { display: flex; align-items: center; gap: $spacing-02 $spacing-03; min-block-size: $spacing-07; @include type-style('body-compact-01'); }
+  li > div { flex-wrap: wrap; }
+  span { min-inline-size: 0; overflow-wrap: anywhere; }
+  svg { flex: none; }
+  .ok { fill: $support-success; }
+  .bad { fill: $support-warning; }
+}
+.access {
+  max-inline-size: 42rem; margin-block: $spacing-05; padding: $spacing-05; background: $layer-01;
+  p { @include type-style('body-compact-01'); }
+  > div { display: flex; flex-wrap: wrap; align-items: end; gap: $spacing-03; margin-block-start: $spacing-05; }
+  > div > :first-child { flex: 1 1 14rem; }
+}
+summary { inline-size: fit-content; margin-block-start: $spacing-03; cursor: pointer; @include type-style('body-compact-01'); &:focus-visible { outline: 2px solid $focus; outline-offset: 2px; } }
+.own { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: $spacing-05; margin-block-start: $spacing-05; }
+.numbers {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: $spacing-05;
+  div { padding: $spacing-05; background: $layer-01; }
+  dt { color: $text-secondary; @include type-style('body-compact-01'); }
+  dd { margin-block-start: $spacing-03; @include type-style('heading-05'); }
+}
+.period { inline-size: 12rem; }
+
 .filters { display: grid; gap: $spacing-03; margin-block-end: $spacing-05; @include breakpoint('md') { grid-template-columns: 1fr 20rem 12rem; } }
 .sign-in { max-inline-size: 30rem; margin: $spacing-10 auto 0; }

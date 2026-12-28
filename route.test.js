@@ -1,12 +1,14 @@
 // Runs route.js against a made-up GitHub and lists what it starts.
 import assert from 'node:assert/strict';
+import { generateKeyPairSync } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 process.env.GITHUB_REPOSITORY = 'me/factory';
+process.env.APP_PRIVATE_KEY = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs1', format: 'pem' });
 let round = 0;
 const ALL = ['triage', 'build', 'review', 'revise'];
-async function starts({ issues = [], pulls = [], comments = [], running = [], hunts = [], workflows = ALL, isPrivate = false, finished = '' }) {
+async function starts({ issues = [], pulls = [], comments = [], running = [], hunts = [], workflows = ALL, isPrivate = false, finished = '', installed = true }) {
   process.env.FINISHED = finished;
   process.env.TARGETS = JSON.stringify([{ repo: 'me/app', base: 'main', stage: 'live', workflows }]);
   const calls = [];
@@ -22,8 +24,11 @@ async function starts({ issues = [], pulls = [], comments = [], running = [], hu
       commits: { nodes: [{ commit: { statusCheckRollup: p.checks ? { state: p.checks } : null } }] },
     })) },
   };
-  globalThis.fetch = async (url, { method, body }) => {
+  globalThis.fetch = async (url, { method, body, headers }) => {
     const path = url.replace('https://api.github.com/', '');
+    if (path === 'repos/me/app/installation') return installed ? { ok: true, status: 200, json: async () => ({ id: 7 }) } : { ok: false, status: 404, json: async () => ({}) };
+    if (path === 'app/installations/7/access_tokens') return { ok: true, status: 201, json: async () => ({ token: `for ${JSON.parse(body).repositories}` }) };
+    if (path === 'graphql') assert.equal(headers.authorization, 'Bearer for app');
     const data = JSON.parse(body ?? '{}');
     if (path.endsWith('/dispatches')) calls.push([path.split('/').at(-2).split('.')[0], data.inputs.number].filter(Boolean).join(' '));
     if (path.endsWith('/labels')) calls.push(`label ${data.labels}`);
@@ -93,6 +98,7 @@ test('nothing starts that is off, or in a private repository', async () => {
   const due = { issues: [{ number: 1 }, { number: 2, assignees: ['me'] }], pulls: [{ number: 5 }, { number: 6, checks: 'FAILURE' }], comments: [{ body: '@me' }] };
   assert.deepEqual(await starts({ ...due, workflows: [] }), []);
   assert.deepEqual(await starts({ ...due, isPrivate: true }), []);
+  assert.deepEqual(await starts({ ...due, installed: false }), []);
   process.exitCode = 0;
 });
 
@@ -102,7 +108,7 @@ test('every workflow scans before it publishes, publishes only when live, and ke
   for (const file of readdirSync(dir).filter((name) => name.endsWith('.md'))) {
     const lock = read(file.replace('.md', '.lock.yml'));
     const job = lock.split(/^  safe_outputs:$/m)[1];
-    const [scan, links, publish] = ['Block secrets in what', "Block links to other owners' issues", 'Process Safe Outputs'].map((step) => job.indexOf(`name: ${step}`));
+    const [scan, links, publish] = ['Block secrets in what', "Block links to other repositories' issues", 'Process Safe Outputs'].map((step) => job.indexOf(`name: ${step}`));
     assert.ok(scan > 0 && scan < links && links < publish, file);
     assert.match(lock, /GH_AW_SAFE_OUTPUTS_STAGED: \$\{\{ github\.event\.inputs\.stage != 'live' \}\}/, file);
     for (const [, name] of read(file).matchAll(/^  - shared\/mcp\/(\S+)\.md$/gm)) assert.match(lock, new RegExp(`"${name}": \\{`), `${file}: ${name}`);
