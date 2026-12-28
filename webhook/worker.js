@@ -1,7 +1,7 @@
 // Rings the factory's doorbell: GitHub calls this when something happens in a target, and it starts route.yml.
 // Secrets: WEBHOOK_SECRET (the App's), GITHUB_TOKEN (Actions: write on the factory only). See specs/factory.md.
 const DUE = {
-  issues: ['opened', 'assigned', 'unassigned', 'labeled', 'unlabeled'],
+  issues: ['opened', 'assigned', 'unassigned'],
   issue_comment: ['created', 'edited'],
   pull_request: ['opened', 'review_requested', 'synchronize'],
   pull_request_review: ['submitted'],

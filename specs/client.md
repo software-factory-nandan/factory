@@ -5,10 +5,10 @@ from the browser. No server, no database.
 
 | Page | See | Do |
 | --- | --- | --- |
-| **Home** | What needs a person: issues to assign, reviewed pull requests, questions, `needs-person`, failed runs. What Bob is doing | Assign, check now, pause and resume |
+| **Home** | What needs a person: issues to assign, reviewed pull requests, checks that still fail after two repairs, failed runs. What Bob is doing | Assign, check now, pause and resume |
 | **Work** | Every item by stage and target, and one item's story with each run, its time and its Bobcoins | File an issue, cancel or rerun |
 | **Flow** | The stages, their connections and the targets as a diagram | Edit a workflow, connect an MCP server or knowledge base, turn a stage on or off |
-| **Targets** | Each target's settings and setup check: App, labels, access, its own workflows, the factory's secrets | Add, change and remove targets, `staged` to `live`, add missing labels, turn the target's own workflows on or off |
+| **Targets** | Each target's settings and setup check: App, access, its own workflows, the factory's secrets | Add, change and remove targets, `staged` to `live`, turn the target's own workflows on or off |
 | **Insights** | Bobcoins, success rate and time by target and workflow. Merged and closed pull requests, time to merge, repairs | Filter by period |
 
 ## Rules

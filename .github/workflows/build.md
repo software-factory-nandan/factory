@@ -1,5 +1,5 @@
 ---
-description: A person assigned an issue to the account, or added ready-to-build. Bob builds it.
+description: A person assigned an issue to the account. Bob builds it.
 run-name: "build ${{ inputs.target_repo }} #${{ inputs.number }}"
 on:
   workflow_dispatch:
@@ -20,7 +20,7 @@ imports:
   - shared/secret-scan.md
 timeout-minutes: 30
 safe-outputs:
-  create-pull-request: { target-repo: "${{ github.event.inputs.target_repo }}", draft: true, labels: [factory], fallback-as-issue: false, patch-format: am, auto-close-issue: false }
+  create-pull-request: { target-repo: "${{ github.event.inputs.target_repo }}", draft: true, fallback-as-issue: false, patch-format: am, auto-close-issue: false }
   add-comment: { target-repo: "${{ github.event.inputs.target_repo }}", target: "${{ github.event.inputs.number }}" }
 ---
 
@@ -30,7 +30,8 @@ Build issue #${{ github.event.inputs.number }}.
 
 1. Read the issue, its comments and the code it is about. If it is too unclear to build, ask your questions in a comment and stop.
 2. For a bug, write a test that fails because of it. Then make the smallest change that solves the issue, and run the tests.
-3. Open one draft pull request. Fill in the repository's pull request template if it has one, and tick only what you did.
+3. Open one draft pull request, and label it. Fill in the repository's pull request template if it has one: tick only what you
+   did, strike through what does not apply, and cut the `#` and what follows from its links to files. Checks have not run yet.
    Include `Closes #${{ github.event.inputs.number }}`.
 
 If you cannot get it to work, do not open a pull request. Say in a comment what you tried and what stops you.

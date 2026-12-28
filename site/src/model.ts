@@ -6,13 +6,13 @@ export const BOT = 'factory-nandan'; // the App, as GraphQL names it
 
 export type Workflow = 'bug-hunt' | 'triage' | 'build' | 'review' | 'revise';
 export const WORKFLOWS: Workflow[] = ['bug-hunt', 'triage', 'build', 'review', 'revise'];
-/** The labels the workflows and people use. The router makes repair-1 and repair-2 itself. */
-export const LABELS = ['bug', 'feature', 'question', 'duplicate', 'needs-info', 'needs-person', 'ready-to-build', 'factory', 'priority/p0', 'priority/p1', 'priority/p2'];
+/** How the router's comments on failed checks begin. See route.js. */
+const REPAIRS = ['Checks failed. I am repairing', 'Checks failed again. I am repairing'], GIVE_UP = 'Checks still fail after two repairs';
 export type Target = { repo: string; base: string; stage: 'live' | 'staged'; workflows: Workflow[]; setup?: string; test?: string; notes?: string[] };
 export type Run = { id: number; workflow: Workflow; repo: string; number: number | null; status: string; conclusion: string | null; url: string; started: string; ended: string };
 export type Issue = { id: string; number: number; title: string; url: string; created: string; updated: string; closed: boolean; labels: string[]; assignees: string[]; author: string; trusted: boolean };
 export type Pull = {
-  number: number; title: string; url: string; body: string; created: string; updated: string; author: string; closed: boolean; merged: string | null; labels: string[];
+  number: number; title: string; url: string; body: string; created: string; updated: string; author: string; closed: boolean; merged: string | null; said: string[]; // Bob's comments
   checks: string | null; reviews: { author: string; state: string; at: string; url: string }[];
 };
 /** Who has to act next. */
@@ -48,11 +48,10 @@ export function statusOf(issue: Issue | null, pull: Pull | null, runs: Run[], on
   const failed = runs[0] && !['success', 'cancelled', 'skipped'].includes(runs[0].conclusion ?? '');
   const next = (workflow: Workflow, stage: Stage, text: string): Status =>
     on.includes(workflow) ? { turn: 'bob', stage, text } : { turn: 'you', stage, text: `Bob's ${workflow} step is turned off for this repository` };
-  const labels = pull?.labels ?? issue?.labels ?? [];
 
   if (pull?.closed) return { turn: 'you', stage: 'Build', text: 'Its pull request was closed without merging' };
   if (pull) {
-    if (labels.includes('needs-person')) return { turn: 'you', stage: 'Decide', text: 'Its checks still fail after two repairs' };
+    if (['FAILURE', 'ERROR'].includes(pull.checks ?? '') && pull.said.some((text) => text.startsWith(GIVE_UP))) return { turn: 'you', stage: 'Decide', text: 'Its checks still fail after two repairs' };
     if (failed) return { turn: 'you', stage: 'Decide', text: "Bob's last run did not finish" };
     const asked = pull.reviews.findLast((review) => review.state === 'CHANGES_REQUESTED');
     if (asked && !runs.some((run) => run.workflow === 'revise' && run.started > asked.at)) return next('revise', 'Review', 'Bob makes the requested changes next');
@@ -62,17 +61,16 @@ export function statusOf(issue: Issue | null, pull: Pull | null, runs: Run[], on
     return next('review', 'Review', 'Bob reviews it next');
   }
   if (failed) return { turn: 'you', stage: runs[0].workflow === 'build' ? 'Build' : 'Triage', text: "Bob's last run did not finish" };
-  if (labels.includes('needs-info')) return { turn: 'you', stage: 'Triage', text: 'Bob asked for details' };
-  if (issue!.assignees.includes(ACCOUNT) || labels.includes('ready-to-build'))
+  if (issue!.assignees.includes(ACCOUNT))
     return runs[0]?.workflow === 'build' ? { turn: 'you', stage: 'Build', text: 'Bob did not open a pull request. Read his comment' } : next('build', 'Build', 'Bob builds it next');
-  if (!labels.length && issue!.trusted && !runs.length && on.includes('triage')) return { turn: 'bob', stage: 'Triage', text: 'Bob triages it next' };
-  return { turn: 'you', stage: 'Assign', text: 'Assign it to Bob to have it built', assign: true };
+  if (!issue!.labels.length && issue!.trusted && !runs.length && on.includes('triage')) return { turn: 'bob', stage: 'Triage', text: 'Bob triages it next' };
+  return { turn: 'you', stage: 'Assign', text: runs[0]?.workflow === 'triage' ? 'Read what Bob says about it, then assign it to him' : 'Assign it to Bob to have it built', assign: true };
 }
 
 /** An issue and the pull request that closes it are one item. Pull requests Bob has nothing to do with are left out. */
 export function itemsOf({ repo, workflows }: Target, issues: Issue[], pulls: Pull[], allRuns: Run[]): Item[] {
   const runs = allRuns.filter((run) => run.repo === repo && run.number !== null);
-  const relevant = pulls.filter((pull) => pull.labels.includes('factory') || runs.some((run) => run.number === pull.number));
+  const relevant = pulls.filter((pull) => pull.author === BOT || runs.some((run) => run.number === pull.number));
   const newest = relevant.toSorted((a, b) => Number(a.closed) - Number(b.closed) || b.number - a.number); // open and merged ones first
   const pullOf = (issue: Issue) => newest.find((pull) => closes(pull.body) === issue.number) ?? null;
   const make = (issue: Issue | null, pull: Pull | null): Item => {
@@ -115,8 +113,8 @@ export function ago(at: string, now = Date.now()) {
   return `${Math.round(minutes / 1440)} days ago`;
 }
 
-export type Setup = { isPrivate: boolean; hasIssues: boolean; missing: string[]; assignable: boolean; own: { id: number; name: string; state: string }[] };
-export type Check = { ok: boolean; text: string; fix?: 'labels' | 'settings' | 'app' | 'access' | 'actions' };
+export type Setup = { isPrivate: boolean; hasIssues: boolean; assignable: boolean; own: { id: number; name: string; state: string }[] };
+export type Check = { ok: boolean; text: string; fix?: 'settings' | 'app' | 'access' | 'actions' };
 /** The router's last finished run, or null if there is none. */
 export type LastCheck = { at: string; url: string; errors: string[]; checked: string[] } | null;
 
@@ -127,7 +125,6 @@ export function checksOf(repo: string, setup: Setup, last: LastCheck): Check[] {
     setup.isPrivate ? { ok: false, text: 'It is private. The factory only works on public repositories', fix: 'settings' } : { ok: true, text: 'It is public' },
     setup.hasIssues ? { ok: true, text: 'Issues are on' } : { ok: false, text: 'Issues are off', fix: 'settings' },
     setup.assignable ? { ok: true, text: `${ACCOUNT} can be assigned` } : { ok: false, text: `Invite ${ACCOUNT}, so that people can assign it`, fix: 'access' },
-    setup.missing.length ? { ok: false, text: `Labels are missing: ${setup.missing.join(', ')}`, fix: 'labels' } : { ok: true, text: 'It has all the labels' },
     said ? { ok: false, text: `The last check failed: ${said}`, ...(said.includes('not installed') && { fix: 'app' }) } : last?.checked.includes(repo) ? { ok: true, text: 'The factory can reach it' } : { ok: false, text: 'The factory has not looked at it yet. Press Check now on Home' },
     active ? { ok: true, text: `${active} of its own workflows ${active === 1 ? 'is' : 'are'} on` } : { ok: false, text: 'None of its own workflows is on, so nothing tests what Bob builds', fix: 'actions' },
   ];
@@ -151,12 +148,12 @@ export function runNumbers(runs: Run[], costs: Map<number, number | null>): RunN
 export type PullNumbers = { repo: string; opened: number; merged: number; closed: number; time: number | null; repairs: number };
 /** Bob's pull requests by repository. Time runs from the issue, or the pull request without one, to the merge. */
 export function pullNumbers(repo: string, items: Item[], since: string): PullNumbers {
-  const bobs = items.filter((item) => item.repo === repo && item.pull?.labels.includes('factory')).map((item) => ({ ...item.pull!, from: item.issue?.created ?? item.pull!.created }));
+  const bobs = items.filter((item) => item.repo === repo && item.pull?.author === BOT).map((item) => ({ ...item.pull!, from: item.issue?.created ?? item.pull!.created }));
   const merged = bobs.filter((pull) => pull.merged && pull.merged >= since);
   const opened = bobs.filter((pull) => pull.created >= since);
   return {
     repo, opened: opened.length, merged: merged.length, closed: bobs.filter((pull) => pull.closed && pull.updated >= since).length, time: median(merged.map((pull) => minutes(pull.from, pull.merged!))),
-    repairs: opened.reduce((sum, pull) => sum + pull.labels.filter((label) => label.startsWith('repair-')).length, 0),
+    repairs: opened.reduce((sum, pull) => sum + REPAIRS.filter((start) => pull.said.some((text) => text.startsWith(start))).length, 0),
   };
 }
 export const span = (value: number | null) => (value === null ? '—' : value < 60 ? `${Math.round(value)} min` : value < 48 * 60 ? `${(value / 60).toFixed(1)} h` : `${(value / 1440).toFixed(1)} days`);

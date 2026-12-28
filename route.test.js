@@ -18,7 +18,7 @@ async function starts({ issues = [], pulls = [], comments = [], running = [], hu
     isPrivate,
     issues: { nodes: issues.map((i) => ({ id: 'I', authorAssociation: 'OWNER', ...i, labels: names(i.labels), assignees: names(i.assignees), reactionGroups: did(i.did) })) },
     pullRequests: { nodes: pulls.map((p) => ({
-      id: 'P', body: '', isDraft: true, headRefName: 'fix', headRepository: { nameWithOwner: p.repo ?? 'me/app' }, ...p, labels: names(p.labels ?? ['factory']), reactionGroups: did(p.did),
+      id: 'P', body: '', isDraft: true, headRefName: 'fix', headRepository: { nameWithOwner: p.repo ?? 'me/app' }, viewerDidAuthor: true, ...p, comments: { nodes: (p.said ?? []).map((body) => ({ viewerDidAuthor: true, body })) }, reactionGroups: did(p.did),
       reviewRequests: { nodes: (p.asked ?? []).map((login) => ({ requestedReviewer: { login } })) },
       latestOpinionatedReviews: { nodes: (p.reviews ?? []).map((r) => ({ id: 'R', url: 'r', state: 'CHANGES_REQUESTED', author: { __typename: 'User' }, reactionGroups: did(r) })) },
       commits: { nodes: [{ commit: { statusCheckRollup: p.checks ? { state: p.checks } : null } }] },
@@ -31,7 +31,8 @@ async function starts({ issues = [], pulls = [], comments = [], running = [], hu
     if (path === 'graphql') assert.equal(headers.authorization, 'Bearer for app');
     const data = JSON.parse(body ?? '{}');
     if (path.endsWith('/dispatches')) calls.push([path.split('/').at(-2).split('.')[0], data.inputs.number].filter(Boolean).join(' '));
-    if (path.endsWith('/labels')) calls.push(`label ${data.labels}`);
+    assert.ok(!path.endsWith('/labels'), 'the router never labels');
+    if (method === 'POST' && path.endsWith('/comments')) calls.push(data.body);
     if (data.query?.includes('removeReaction')) calls.push('forget');
     const answer = path.startsWith('repos/me/factory/actions/runs') ? { workflow_runs: running.map((display_title, id) => ({ id, display_title, status: 'queued' })) }
       : path.includes('/bug-hunt.lock.yml/runs') ? { workflow_runs: hunts.map((display_title) => ({ display_title })) }
@@ -50,9 +51,9 @@ test('triage: new issues by people of the repository, once', async () => {
   for (const issue of [{ did: ['EYES'] }, { labels: ['bug'] }, { authorAssociation: 'NONE' }]) assert.deepEqual(await starts({ issues: [{ number: 1, ...issue }] }), []);
 });
 
-test('build: assigned or labelled, once, three at a time, not when a pull request is open', async () => {
+test('build: assigned, once, three at a time, not when a pull request is open', async () => {
   assert.deepEqual(await starts({ issues: [{ number: 1, assignees: ['me'] }] }), ['build 1']);
-  assert.deepEqual(await starts({ issues: [5, 4, 3, 2].map((number) => ({ number, labels: ['ready-to-build'] })) }), ['build 2', 'build 3', 'build 4']);
+  assert.deepEqual(await starts({ issues: [5, 4, 3, 2].map((number) => ({ number, assignees: ['me'] })) }), ['build 2', 'build 3', 'build 4']);
   const full = { issues: [{ number: 5, assignees: ['me'] }], running: ['build me/app #2', 'build me/app #3', 'build me/app #4'] };
   assert.deepEqual(await starts(full), []);
   assert.deepEqual(await starts({ ...full, finished: '0' }), ['build 5'], 'the run that ends is still running when it asks');
@@ -62,18 +63,23 @@ test('build: assigned or labelled, once, three at a time, not when a pull reques
 });
 
 test('review: when asked, and once when the checks on his own pull request allow it', async () => {
-  assert.deepEqual(await starts({ pulls: [{ number: 5, asked: ['me'], labels: [] }] }), ['review 5']);
+  assert.deepEqual(await starts({ pulls: [{ number: 5, asked: ['me'], viewerDidAuthor: false }] }), ['review 5']);
   assert.deepEqual(await starts({ pulls: [{ number: 5, asked: ['me'], repo: 'stranger/app' }] }), []);
   for (const checks of [undefined, 'SUCCESS']) assert.deepEqual(await starts({ pulls: [{ number: 5, checks }] }), ['review 5']);
-  for (const pull of [{ checks: 'PENDING' }, { did: ['EYES'] }, { labels: [] }]) assert.deepEqual(await starts({ pulls: [{ number: 5, ...pull }] }), []);
+  for (const pull of [{ checks: 'PENDING' }, { did: ['EYES'] }, { viewerDidAuthor: false }]) assert.deepEqual(await starts({ pulls: [{ number: 5, ...pull }] }), []);
 });
 
 test('revise: failed checks twice, then a person', async () => {
-  const failed = (labels) => starts({ pulls: [{ number: 5, checks: 'FAILURE', labels: ['factory', ...labels] }] });
-  assert.deepEqual(await failed([]), ['label repair-1', 'revise 5']);
-  assert.deepEqual(await failed(['repair-1']), ['label repair-2', 'revise 5']);
-  assert.deepEqual(await failed(['repair-1', 'repair-2']), ['label needs-person']);
-  assert.deepEqual(await failed(['repair-1', 'repair-2', 'needs-person']), []);
+  const failed = (said) => starts({ pulls: [{ number: 5, checks: 'FAILURE', said }] });
+  const said = [];
+  for (const starting of [['revise 5'], ['revise 5'], []]) {
+    const [comment, ...rest] = await failed(said);
+    assert.match(comment, /^Checks /);
+    assert.deepEqual(rest, starting);
+    said.push(comment);
+  }
+  assert.match(said[2], /A person needs to look/);
+  assert.deepEqual(await failed(said), []);
 });
 
 test('revise: mentions and requested changes, by people who can write, one thing at a time', async () => {
@@ -86,6 +92,7 @@ test('revise: mentions and requested changes, by people who can write, one thing
   assert.deepEqual(await starts({ pulls: [{ ...pulls[0], reviews: [['EYES']] }] }), []);
   assert.deepEqual(await starts({ pulls, comments: [{ body }, { body }] }), ['revise 5']);
   assert.deepEqual(await starts({ pulls, comments: [{ body }], running: ['review me/app #5'] }), []);
+  assert.deepEqual(await starts({ pulls, comments: [{ body }], running: ['Fix #5 of me/app #5'] }), ['revise 5'], 'a commit title is not a run of his');
 });
 
 test('bug-hunt: weekly, and only where it is on', async () => {
@@ -108,8 +115,8 @@ test('every workflow scans before it publishes, publishes only when live, and ke
   for (const file of readdirSync(dir).filter((name) => name.endsWith('.md'))) {
     const lock = read(file.replace('.md', '.lock.yml'));
     const job = lock.split(/^  safe_outputs:$/m)[1];
-    const [scan, links, publish] = ['Block secrets in what', "Block links to other repositories' issues", 'Process Safe Outputs'].map((step) => job.indexOf(`name: ${step}`));
-    assert.ok(scan > 0 && scan < links && links < publish, file);
+    const [scan, links, limits, publish] = ['Block secrets in what', "Block links to other repositories' issues", 'Keep to existing labels', 'Process Safe Outputs'].map((step) => job.indexOf(`name: ${step}`));
+    assert.ok(scan > 0 && scan < links && links < limits && limits < publish, file);
     assert.match(lock, /GH_AW_SAFE_OUTPUTS_STAGED: \$\{\{ github\.event\.inputs\.stage != 'live' \}\}/, file);
     for (const [, name] of read(file).matchAll(/^  - shared\/mcp\/(\S+)\.md$/gm)) assert.match(lock, new RegExp(`"${name}": \\{`), `${file}: ${name}`);
   }

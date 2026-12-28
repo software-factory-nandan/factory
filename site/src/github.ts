@@ -1,5 +1,5 @@
 // Everything the client asks of GitHub.
-import { ACCOUNT, FACTORY, LABELS, NAMES, parseRun, type LastCheck, type Setup, type Issue, type Pull, type Run, type Target } from './model';
+import { ACCOUNT, BOT, FACTORY, NAMES, parseRun, type LastCheck, type Setup, type Issue, type Pull, type Run, type Target } from './model';
 
 // In this browser tab only. The factory account's token reads everything and writes to its own repositories. A target of another
 // owner needs a token of someone who can write there: see specs/client.md.
@@ -52,16 +52,15 @@ const QUERY = `query($owner: String!, $name: String!) { repository(owner: $owner
   issues(first: 100, orderBy: { field: UPDATED_AT, direction: DESC }) { nodes {
     id number title url createdAt updatedAt closed authorAssociation author { login } labels(first: 30) { nodes { name } } assignees(first: 10) { nodes { login } } } }
   pullRequests(first: 50, orderBy: { field: UPDATED_AT, direction: DESC }) { nodes {
-    number title url body createdAt updatedAt state mergedAt author { login } labels(first: 30) { nodes { name } }
+    number title url body createdAt updatedAt state mergedAt author { login } comments(last: 100) { nodes { author { login } body } }
     reviews(last: 30) { nodes { author { login } state submittedAt url } }
     commits(last: 1) { nodes { commit { statusCheckRollup { state } } } } } } } }`;
 type Nodes<T> = { nodes: T[] };
 type Raw = {
   issues: Nodes<{ id: string; number: number; title: string; url: string; createdAt: string; updatedAt: string; closed: boolean; authorAssociation: string; author: { login: string } | null; labels: Nodes<{ name: string }>; assignees: Nodes<{ login: string }> }>;
-  pullRequests: Nodes<{ number: number; title: string; url: string; body: string; createdAt: string; updatedAt: string; state: string; mergedAt: string | null; author: { login: string } | null; labels: Nodes<{ name: string }>;
+  pullRequests: Nodes<{ number: number; title: string; url: string; body: string; createdAt: string; updatedAt: string; state: string; mergedAt: string | null; author: { login: string } | null; comments: Nodes<{ author: { login: string } | null; body: string }>;
     reviews: Nodes<{ author: { login: string } | null; state: string; submittedAt: string | null; url: string }>; commits: Nodes<{ commit: { statusCheckRollup: { state: string } | null } }> }>;
 };
-const names = (labels: Nodes<{ name: string }>) => labels.nodes.map((label) => label.name);
 const who = (author: { login: string } | null) => author?.login ?? 'someone';
 
 export async function getTarget({ repo }: Target): Promise<{ issues: Issue[]; pulls: Pull[] }> {
@@ -70,11 +69,11 @@ export async function getTarget({ repo }: Target): Promise<{ issues: Issue[]; pu
   return {
     issues: data.repository.issues.nodes.map((issue) => ({
       id: issue.id, number: issue.number, title: issue.title, url: issue.url, created: issue.createdAt, updated: issue.updatedAt, closed: issue.closed, author: who(issue.author),
-      labels: names(issue.labels), assignees: issue.assignees.nodes.map(({ login }) => login), trusted: ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(issue.authorAssociation),
+      labels: issue.labels.nodes.map(({ name }) => name), assignees: issue.assignees.nodes.map(({ login }) => login), trusted: ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(issue.authorAssociation),
     })),
     pulls: data.repository.pullRequests.nodes.map((pull) => ({
       number: pull.number, title: pull.title, url: pull.url, body: pull.body, created: pull.createdAt, updated: pull.updatedAt, closed: pull.state === 'CLOSED', merged: pull.mergedAt, author: who(pull.author),
-      labels: names(pull.labels), checks: pull.commits.nodes[0]?.commit.statusCheckRollup?.state ?? null,
+      said: pull.comments.nodes.filter(({ author }) => author?.login === BOT).map(({ body }) => body), checks: pull.commits.nodes[0]?.commit.statusCheckRollup?.state ?? null,
       reviews: pull.reviews.nodes.flatMap((review) => (review.submittedAt ? [{ author: who(review.author), state: review.state, at: review.submittedAt, url: review.url }] : [])),
     })),
   };
@@ -136,13 +135,12 @@ export async function assign(repo: string, number: number) {
 /** What the setup check needs to know of a target. */
 export async function getSetup({ repo }: Target): Promise<Setup> {
   const yes = (path: string) => api('GET', path).then(() => true, (error) => { if (error.status === 404) return false; throw error; });
-  const [about, labels, assignable, own] = await Promise.all([
+  const [about, assignable, own] = await Promise.all([
     api<{ private: boolean; has_issues: boolean }>('GET', `repos/${repo}`),
-    api<{ name: string }[]>('GET', `repos/${repo}/labels?per_page=100`),
     yes(`repos/${repo}/assignees/${ACCOUNT}`),
     api<{ workflows: Setup['own'] }>('GET', `repos/${repo}/actions/workflows?per_page=100`),
   ]);
-  return { isPrivate: about.private, hasIssues: about.has_issues, missing: LABELS.filter((name) => !labels.some((label) => label.name === name)), assignable, own: own.workflows.map(({ id, name, state }) => ({ id, name, state })) };
+  return { isPrivate: about.private, hasIssues: about.has_issues, assignable, own: own.workflows.map(({ id, name, state }) => ({ id, name, state })) };
 }
 
 /** What the router said the last time it finished. An error is "owner/name: what is wrong". */
@@ -161,11 +159,6 @@ export async function getLastCheck(): Promise<LastCheck> {
 export const getSecrets = () =>
   api<{ secrets: { name: string }[] }>('GET', `repos/${FACTORY}/actions/secrets`).then(({ secrets }) => secrets.map(({ name }) => name), (error) => { if ([403, 404].includes(error.status)) return null; throw error; });
 
-/** Copies the missing labels, with their colours and texts, from the factory's own. */
-export async function addLabels(repo: string, missing: string[]) {
-  const ours = await api<{ name: string; color: string; description: string | null }[]>('GET', `repos/${FACTORY}/labels?per_page=100`);
-  for (const { name, color, description } of ours.filter((label) => missing.includes(label.name))) await api('POST', `repos/${repo}/labels`, { name, color, description: description ?? '' });
-}
 export const setWorkflow = (repo: string, id: number, on: boolean) => api('PUT', `repos/${repo}/actions/workflows/${id}/${on ? 'enable' : 'disable'}`);
 
 export const getRepo = (repo: string) =>

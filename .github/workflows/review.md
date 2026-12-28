@@ -34,4 +34,4 @@ Review pull request #${{ github.event.inputs.number }}. Its branch is `origin/${
 2. Go through the review areas above. Comment on the exact line of each real problem, five at most. Prove a problem before
    you report it, and skip matters of taste.
 3. Submit one short review for the person who decides: does it do what the issue asked, what must be fixed, and what you
-   could not check.
+   could not check. Only wrong behaviour or a missing test must be fixed; the rest is a suggestion.

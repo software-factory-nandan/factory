@@ -2,7 +2,7 @@ import { Button, Checkbox, CheckboxGroup, FormGroup, Link, Modal, PasswordInput,
 import { Add, CheckmarkFilled, Edit, WarningAltFilled } from '@carbon/react/icons';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { addAccess, addLabels, getLastCheck, getRepo, getSecrets, getSetup, getTargets, ownerOf, saveTargets, setWorkflow, token } from '../github';
+import { addAccess, getLastCheck, getRepo, getSecrets, getSetup, getTargets, ownerOf, saveTargets, setWorkflow, token } from '../github';
 import { useAction } from '../hooks';
 import { ACCOUNT, ago, checksOf, FACTORY, WORKFLOWS, type Check, type LastCheck, type Setup, type Target, type Workflow } from '../model';
 import { Problem, Title } from '../ui';
@@ -46,7 +46,6 @@ const Line = ({ check, children }: { check: Check; children?: React.ReactNode })
 function Entry({ target, last, edit }: { target: Target; last?: LastCheck; edit: () => void }) {
   const { repo } = target;
   const setup = useQuery({ queryKey: ['setup', repo], queryFn: () => getSetup(target) });
-  const label = useAction(() => addLabels(repo, setup.data!.missing));
   const links = { settings: ['Repository settings', `https://github.com/${repo}/settings`], access: ['Invite', `https://github.com/${repo}/settings/access`], app: ['Install the App', 'https://github.com/apps/factory-nandan/installations/new'], actions: ['Turn on Actions', `https://github.com/${repo}/actions`] };
   return (
     <section aria-label={repo}>
@@ -57,13 +56,12 @@ function Entry({ target, last, edit }: { target: Target; last?: LastCheck; edit:
         </div>
         <Button kind="ghost" size="md" renderIcon={Edit} onClick={edit} aria-label={`Edit ${repo}`}>Edit</Button>
       </div>
-      <Problem error={setup.error ?? label.error} />
+      <Problem error={setup.error} />
       {setup.isPending || last === undefined ? <SkeletonText paragraph lineCount={4} /> : setup.data && (
         <ul className="checks">
           {checksOf(repo, setup.data, last).map((check) => (
             <Line key={check.text} check={check}>
-              {check.fix === 'labels' ? <Button kind="ghost" size="sm" disabled={label.isPending} onClick={() => label.mutate(undefined)}>Add them</Button>
-                : check.fix && <Link href={links[check.fix][1]} target="_blank" rel="noreferrer">{links[check.fix][0]}</Link>}
+              {check.fix && <Link href={links[check.fix][1]} target="_blank" rel="noreferrer">{links[check.fix][0]}</Link>}
             </Line>
           ))}
         </ul>

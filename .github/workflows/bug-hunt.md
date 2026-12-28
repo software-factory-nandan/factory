@@ -19,7 +19,7 @@ imports:
   - shared/secret-scan.md
 timeout-minutes: 30
 safe-outputs:
-  create-issue: { target-repo: "${{ github.event.inputs.target_repo }}", labels: [bug], max: 2 }
+  create-issue: { target-repo: "${{ github.event.inputs.target_repo }}", max: 2 }
 ---
 
 # Hunt for bugs
@@ -31,7 +31,7 @@ Find real bugs in this repository that nobody has reported.
 2. Suspect something, then prove it: write a small test that fails because of it. No proof, no bug.
 3. Search open and recently closed issues, and drop what is already known or was decided on purpose.
 4. Open an issue for each proven bug, two at most, following the repository's bug report template. Say what goes wrong for a user,
-   how to see it, and the failing test. Do not fix it.
+   how to see it, and the failing test. Label it. Do not fix it.
 
 Finding nothing is a good result. A security hole does not belong in a public issue: say only in this run's summary that a
 person should look at that part.

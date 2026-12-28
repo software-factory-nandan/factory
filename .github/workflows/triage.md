@@ -20,7 +20,7 @@ imports:
   - shared/secret-scan.md
 timeout-minutes: 30
 safe-outputs:
-  add-labels: { target-repo: "${{ github.event.inputs.target_repo }}", target: "${{ github.event.inputs.number }}", allowed: [bug, feature, question, needs-info, duplicate, priority/p0, priority/p1, priority/p2], max: 3 }
+  add-labels: { target-repo: "${{ github.event.inputs.target_repo }}", target: "${{ github.event.inputs.number }}", max: 1 }
   add-comment: { target-repo: "${{ github.event.inputs.target_repo }}", target: "${{ github.event.inputs.number }}" }
 ---
 
@@ -30,7 +30,6 @@ Triage issue #${{ github.event.inputs.number }}. Only read: no setup, no tests, 
 
 1. Read the issue and the code it is about. The repository's issue templates show what its maintainers need to know.
 2. Search open and recently closed issues for the same problem. Call it a duplicate only if you are sure.
-3. Add one type label and one priority: `priority/p0` for data loss or an outage, `priority/p1` for a serious bug without a
-   workaround, `priority/p2` for the rest. If something essential is missing, add only `needs-info`.
-4. Comment in a few sentences: what it is about, similar issues, and whether you could build it now. If something is
-   missing, ask for exactly that.
+3. Label it.
+4. Comment in a few sentences: the cause or the need, similar issues, and whether you could build it now. Name any decision a
+   person has to make first. If something is missing, ask for exactly that.
