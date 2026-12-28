@@ -1,2 +1,5 @@
-- `yarn install --immutable` crashed in the review sandbox (node v24 here, `.nvmrc` wants 26.x), so tests could not run; review by reading the diff.
+- Install with `YARN_HTTP_PROXY=$HTTP_PROXY YARN_HTTPS_PROXY=$HTTPS_PROXY YARN_ENABLE_HARDENED_MODE=0 IBM_TELEMETRY_DISABLED=true yarn install --immutable`, because yarn ignores the sandbox's proxy otherwise and crashes. Node 24 is fine.
+- React tests need `yarn lerna run build --scope=@carbon/react --include-dependencies` first. Then `yarn test <folder>`.
+- Web components tests: run `yarn --cwd packages/web-components build`, also after a change. Then `CI=true PUPPETEER_EXECUTABLE_PATH=$(ls -d ~/.cache/puppeteer/chrome-headless-shell/*/*/chrome-headless-shell | tail -1) yarn --cwd packages/web-components test <file>`, because no other Chrome starts in the sandbox. One file alone always misses the coverage threshold: look at the passed and failed counts.
+- Run only the tests of what you change: the whole suite takes too long.
 - Carbon AGENTS.md: React and web-components are a dual flagship, so check parity in both packages.
