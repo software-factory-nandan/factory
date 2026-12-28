@@ -20,7 +20,7 @@ imports:
   - shared/memory.md
 timeout-minutes: 45
 safe-outputs:
-  push-to-pull-request-branch: { target-repo: "${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}", target: "${{ github.event.inputs.number }}" }
+  push-to-pull-request-branch: { patch-format: am, target-repo: "${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}", target: "${{ github.event.inputs.number }}" }
   update-pull-request: { target-repo: "${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}", target: "${{ github.event.inputs.number }}" }
   add-comment: { target-repo: "${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}", target: "${{ github.event.inputs.number }}" }
   reply-to-pull-request-review-comment: { target-repo: "${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}", target: "${{ github.event.inputs.number }}", max: 10 }

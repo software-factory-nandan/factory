@@ -52,7 +52,7 @@ person can correct them like any file. Gitleaks does not see them, so Bob is tol
 | Deviation | Why |
 | --- | --- |
 | Bob is an [imported engine](https://github.github.com/gh-aw/reference/third-party-agent/), which is experimental | gh-aw has no built-in one for him |
-| The AI threat scan is off. Gitleaks looks for secrets instead | The scan needs a Copilot, Claude or Codex key. Until there is one, nothing looks for malicious code: a person reads every change |
+| The AI threat scan is off. Gitleaks looks for secrets instead, so commits travel as text (`patch-format: am`), which it can read | The scan needs a Copilot, Claude or Codex key. Until there is one, nothing looks for malicious code: a person reads every change |
 
 ## Acceptance criteria
 

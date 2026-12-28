@@ -19,7 +19,7 @@ imports:
   - shared/memory.md
 timeout-minutes: 45
 safe-outputs:
-  create-pull-request: { target-repo: "${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}", draft: true, fallback-as-issue: false }
+  create-pull-request: { patch-format: am, target-repo: "${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}", draft: true, fallback-as-issue: false }
   add-comment: { target-repo: "${{ github.event.inputs.owner }}/${{ github.event.inputs.repo }}", target: "${{ github.event.inputs.number }}" }
 ---
 
