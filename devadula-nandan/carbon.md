@@ -1,4 +1,4 @@
-- Install with `YARN_HTTP_PROXY=$HTTP_PROXY YARN_HTTPS_PROXY=$HTTPS_PROXY YARN_ENABLE_HARDENED_MODE=0 IBM_TELEMETRY_DISABLED=true yarn install --immutable`, because yarn ignores the sandbox's proxy otherwise and crashes. Node 24 is fine.
+- Install with `YARN_HTTP_PROXY=$HTTP_PROXY YARN_HTTPS_PROXY=$HTTPS_PROXY YARN_NETWORK_CONCURRENCY=8 YARN_ENABLE_HARDENED_MODE=0 IBM_TELEMETRY_DISABLED=true yarn install --immutable`, because yarn ignores the sandbox's proxy otherwise and crashes. Node 24 is fine.
 - React tests need `yarn lerna run build --scope=@carbon/react --include-dependencies` first. Then `yarn test <folder>`.
 - Web components tests: run `yarn --cwd packages/web-components build`, also after a change. Then `CI=true PUPPETEER_EXECUTABLE_PATH=$(ls -d ~/.cache/puppeteer/chrome-headless-shell/*/*/chrome-headless-shell | tail -1) yarn --cwd packages/web-components test <file>`, because no other Chrome starts in the sandbox. One file alone always misses the coverage threshold: look at the passed and failed counts.
 - Run only the tests of what you change: the whole suite takes too long.
@@ -9,7 +9,7 @@
 - Run `yarn prettier --write <files>` from the repo root after `yarn install` (npx prettier fails: missing prettier-config-carbon).
 - Bug hunting without a full install: `npm install temporal-polyfill` in /tmp/gh-aw/agent, copy a pure `.ts` file as `.mts`, run `node --experimental-strip-types` (Node 24). Good for packages/utilities logic.
 - Bug issues use `.github/ISSUE_TEMPLATE/BUG_REPORT.yaml` sections (Package, Package version, Description, Reproduction/example, Steps to reproduce, Suggested Severity, Project name) and label `type: bug 🐛`.
-- `yarn install --immutable` can stall for 30+ min in the Fetch step (cache stays ~2MB) even with the proxy vars: don't wait for it on small `packages/utilities` fixes. Check logic with temporal-polyfill in /tmp (see above) and say in the PR that jest was not run.
+- `yarn install` once hung in the Fetch step, probably from too many connections at once: keep `YARN_NETWORK_CONCURRENCY=8`. If it is not done after 5 minutes, stop it and try once more. Only if that fails too, check the logic with temporal-polyfill in /tmp (see above) and say in the PR that the tests were not run.
 - Shared `packages/utilities/src/date-picker/primitives/test-utils/temporal-mock.ts` ignores Temporal options like `overflow`: tests of parsing must import from `../../index.js` (real polyfill).
 - Carbon prettier config needs `prettier-config-carbon` (install needed); without it, format by hand (single quotes, 80 cols).
 - Reviewing a PR: MCP `pull_request_read get_files` returns nothing (integrity filter); read the change with `git diff origin/main...origin/pull/N/head` in target/.
