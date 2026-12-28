@@ -32,4 +32,5 @@ Triage issue #${{ github.event.inputs.number }}. Only read: no setup, no tests, 
 2. Search open and recently closed issues for the same problem. Call it a duplicate only if you are sure.
 3. Label it.
 4. Comment in a few sentences: the cause or the need, similar issues, and whether you could build it now. Name any decision a
-   person has to make first. If something is missing, ask for exactly that.
+   person has to make first. If something is missing, ask for exactly that. Do not
+   offer to build it: a person starts that by assigning it to `@software-factory-nandan`.

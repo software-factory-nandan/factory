@@ -30,8 +30,47 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: { actions: write }
+    env: { REPO: "${{ github.event.inputs.target_repo }}", NUMBER: "${{ github.event.inputs.number }}" }
     steps:
+      - name: Get what Bob asked for and what was published
+        id: get
+        if: needs.safe_outputs.result == 'success' && github.event.inputs.stage == 'live'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: "{agent,safe-outputs-items}", merge-multiple: true, path: /tmp/run }
+      - name: Whose repository
+        if: steps.get.outcome == 'success'
+        id: owner
+        run: echo "name=${REPO%%/*}" >> "$GITHUB_OUTPUT"
+      - name: Sign in as the App
+        if: steps.get.outcome == 'success'
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          owner: ${{ steps.owner.outputs.name }}
+          repositories: ${{ github.event.inputs.target_name }}
+          permission-issues: write
+          permission-pull-requests: write
+      - name: Label it, with labels the repository has
+        if: steps.get.outcome == 'success'
+        env: { GH_TOKEN: "${{ steps.app.outputs.token }}" }
+        run: |
+          cd /tmp/run
+          gh api --paginate "repos/$REPO/labels?per_page=100" --jq '.[].name' | jq -R . | jq -s . > known.json
+          jq -sc --arg number "$NUMBER" --slurpfile known known.json --slurpfile asked agent_output.json '
+            def plain: gsub("[`<>&\u0027\"]"; ""); # what gh-aw adds to a name or takes from it
+            (map(select(.status == "success" and .url) | { key: "\(.messageIndex)", value: (.url | split("/") | last) }) | from_entries) as $made
+            | $asked[0].items | to_entries[] | select(.value.labels)
+            | { number: (if .value.type == "add_labels" then $number else $made["\(.key)"] end),
+                labels: ([.value.labels[] | (.name? // .) | plain as $name | $known[0][] | select(plain == $name)] | unique) }
+            | select(.number and (.labels | length) > 0)' safe-output-executions.jsonl > labels.jsonl
+          cat labels.jsonl
+          while read -r line; do
+            jq '{ labels }' <<< "$line" | gh api -X POST "repos/$REPO/issues/$(jq -r .number <<< "$line")/labels" --input - --silent
+          done < labels.jsonl
       - name: Start what waited for this run
+        if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh workflow run route.yml -R "$GITHUB_REPOSITORY" -f finished="$GITHUB_RUN_ID"
 tools:

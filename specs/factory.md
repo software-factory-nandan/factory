@@ -28,7 +28,7 @@ an App, so people call the account and the App `factory-nandan[bot]` does the wo
   request, then he comments that a person needs to look. A person who asks is always answered. 5 Bobcoins a run.
 - **The target's rules win:** Bob reads its `AGENTS.md`, guides and templates, and follows them.
 - **Labels:** Bob uses the repository's own, the few that fit best, on issues and on his pull requests. He never makes one: a name
-  that does not exist is dropped before publishing. The factory needs none of its own; his pull requests are those the App
+  that does not exist is dropped. The factory needs none of its own; his pull requests are those the App
   opened, and he can change no others.
 - **Honesty:** Bob says only what is true on GitHub. A change that was not pushed is not "done".
 - **Access:** the App `factory-nandan` is public, so that other owners can install it. A stranger who does gets nothing: only

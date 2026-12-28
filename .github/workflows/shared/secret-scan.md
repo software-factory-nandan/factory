@@ -29,8 +29,9 @@ safe-outputs:
         find . -name '*.patch' -exec awk '/^Subject: /{m=1} /^---$/{m=0} m' {} + > messages.txt
         { grep -oE "$links" agent_output.json; grep -oE "$links|$short" messages.txt; } | sed 's#^github\.com/##' | sort -u > found.txt || true
         if grep -vE "^${REPO}[/#]" found.txt; then echo "::error::These would show up in someone else's repository"; exit 1; fi
-    # gh-aw and GitHub both create a label that does not exist, and gh-aw can only tell pull requests apart by label or title.
-    - name: Keep to existing labels and the factory's own pull requests
+    # gh-aw spoils a label with an @ in it and creates those that do not exist, so the job `next` applies them. And it can only
+    # tell pull requests apart by label or title.
+    - name: Leave the labels out, and other people's pull requests alone
       env:
         GH_TOKEN: ${{ github.token }}
         REPO: ${{ github.event.inputs.target_repo }}
@@ -41,9 +42,6 @@ safe-outputs:
           gh api "repos/$REPO/pulls/$NUMBER" --jq .user.login > /tmp/author.txt
           if ! grep -qxF 'factory-nandan[bot]' /tmp/author.txt; then echo "::error::Pull request $NUMBER is not the factory's, so Bob may not change it"; exit 1; fi
         fi
-        gh api --paginate "repos/$REPO/labels?per_page=100" --jq '.[].name' | jq -R . | jq -s . > /tmp/labels.json
-        jq --slurpfile known /tmp/labels.json '
-          (.items[] | select(.labels) | .labels) |= map(select((if type == "object" then .name else . end) as $name | $known[0] | index([$name])))
-          | .items |= map(select(.type != "add_labels" or (.labels | length) > 0))' "$out" > /tmp/checked.json
+        jq '.items |= map(select(.type != "add_labels") | del(.labels))' "$out" > /tmp/checked.json
         cp /tmp/checked.json "$out"
 ---

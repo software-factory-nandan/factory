@@ -115,9 +115,10 @@ test('every workflow scans before it publishes, publishes only when live, and ke
   for (const file of readdirSync(dir).filter((name) => name.endsWith('.md'))) {
     const lock = read(file.replace('.md', '.lock.yml'));
     const job = lock.split(/^  safe_outputs:$/m)[1];
-    const [scan, links, limits, publish] = ['Block secrets in what', "Block links to other repositories' issues", 'Keep to existing labels', 'Process Safe Outputs'].map((step) => job.indexOf(`name: ${step}`));
+    const [scan, links, limits, publish] = ['Block secrets in what', "Block links to other repositories' issues", 'Leave the labels out', 'Process Safe Outputs'].map((step) => job.indexOf(`name: ${step}`));
     assert.ok(scan > 0 && scan < links && links < limits && limits < publish, file);
     assert.match(lock, /GH_AW_SAFE_OUTPUTS_STAGED: \$\{\{ github\.event\.inputs\.stage != 'live' \}\}/, file);
+    assert.match(lock.split(/^  next:$/m)[1], /name: Label it, with labels the repository has/, file);
     for (const [, name] of read(file).matchAll(/^  - shared\/mcp\/(\S+)\.md$/gm)) assert.match(lock, new RegExp(`"${name}": \\{`), `${file}: ${name}`);
   }
 });
